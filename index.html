@@ -1,0 +1,2040 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <link rel="icon" href="data:," />
+    <title>AlbeRRadio</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- Fonty ładują się w tle i nie blokują startu radia na słabym łączu;
+         do czasu ich pobrania strona używa fontów systemowych. -->
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=IBM+Plex+Mono:wght@500;600;700&display=swap" />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet" /></noscript>
+    <style>
+      /* ============================================================
+         AlbeRRadio — cienki, czarny, metalowy odtwarzacz kasetowy
+         wielkości samej kasety: czarne anodowane aluminium, srebrne
+         grawerowane napisy, przyciemniane okienko, minimalne klawisze
+         na krawędzi i jeden pomarańczowy akcent PLAY.
+         Całe tło strony jest czarne.
+         ============================================================ */
+      :root{
+        --bg:#000000; --panel:#0a0a0b; --panel-2:#111214;
+        --ink:#f2f3f4; --ink-soft:#9a9da1; --faint:#686c71;
+        --orange:#ff5a00; --red:#ff3524; --amber:#ffab4a;
+        --silver:#d7dade; --silver-dim:#8b9096;
+        --line:rgba(255,255,255,.14); --line-soft:rgba(255,255,255,.08);
+        --tape:#ff5a00; --tape2:#8f2c00;
+        --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+      }
+      *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+      html{scroll-behavior:smooth;background:#000}
+      body{
+        margin:0; color:var(--ink);
+        font-family:"Archivo","Helvetica Neue",Helvetica,system-ui,-apple-system,"Segoe UI",sans-serif;
+        background:
+          radial-gradient(110% 46% at 50% -8%, rgba(255,255,255,.075), transparent 58%),
+          #000000;
+        background-attachment:fixed;
+        min-height:100dvh;
+        padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+        overflow-x:hidden;
+      }
+      button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:48px;min-width:48px}
+      button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+      .app{max-width:560px;margin:0 auto;padding:16px 14px 30px}
+
+      /* ---------- pasek górny: grawerowany napis na czarnym metalu ---------- */
+      .topbar{display:flex;align-items:center;gap:10px;padding:2px 2px 14px}
+      .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:23px;letter-spacing:-.025em;line-height:1;color:var(--ink)}
+      .brand .bars{display:flex;gap:3px;align-items:flex-end}
+      .brand .bars i{display:block;width:3px;border-radius:1px;background:var(--silver)}
+      .brand .bars i:nth-child(1){height:13px;background:var(--silver-dim)}
+      .brand .bars i:nth-child(2){height:19px}
+      .brand .bars i:nth-child(3){height:19px;background:var(--orange)}
+      .brand small{display:block;font-family:var(--mono);font-weight:600;font-size:9px;letter-spacing:.3em;color:var(--faint);margin-top:5px}
+      .topbar .spacer{flex:1}
+      .icon-btn{
+        width:48px;height:48px;border-radius:9px;display:grid;place-items:center;flex:none;
+        background:linear-gradient(180deg,#232527,#101112);border:1px solid var(--line);
+        color:var(--silver);font-size:18px;
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 3px 8px rgba(0,0,0,.7);
+      }
+      .icon-btn:active{transform:translateY(1px);box-shadow:inset 0 2px 7px rgba(0,0,0,.8)}
+
+      /* ---------- zakładki: cienka metalowa listwa ---------- */
+      .tabs{
+        display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;padding:4px;
+        background:rgba(12,12,13,.92);border:1px solid var(--line);border-radius:11px;margin-bottom:18px;
+        position:sticky;top:10px;z-index:30;backdrop-filter:blur(10px);
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 10px 26px rgba(0,0,0,.75);
+      }
+      .tabs button{
+        border-radius:8px;font-family:var(--mono);font-weight:600;font-size:12px;
+        letter-spacing:.14em;text-transform:uppercase;padding:10px 4px;color:var(--ink-soft);
+        display:flex;align-items:center;justify-content:center;gap:7px;min-height:48px;
+        border:1px solid transparent;
+      }
+      .tabs button[aria-selected="true"]{
+        background:linear-gradient(180deg,#2e3033,#191a1c);color:#fff;border-color:rgba(255,255,255,.16);
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 3px 9px rgba(0,0,0,.7);
+      }
+      .tabs .count{
+        font-family:var(--mono);font-size:10.5px;font-weight:700;letter-spacing:0;
+        color:var(--orange);border:1px solid rgba(255,90,0,.55);border-radius:999px;
+        padding:0 6px;line-height:1.55;
+      }
+      .screen{display:none}
+      .screen.active{display:block;animation:screenIn .26s ease both}
+      @keyframes screenIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+      /* ---------- obudowa: jedna cienka czarna płyta metalu ---------- */
+      .deck{
+        position:relative;border-radius:15px;padding:17px 16px 15px;
+        background:
+          repeating-linear-gradient(90deg,rgba(255,255,255,.016) 0 1px,transparent 1px 3px),
+          linear-gradient(158deg,#282a2d 0%,#151617 36%,#0a0b0c 72%,#17181a 100%);
+        border:1px solid #3b3e42;
+        box-shadow:
+          0 34px 72px rgba(0,0,0,.92),
+          0 3px 0 #000,
+          inset 0 1px 0 rgba(255,255,255,.26),
+          inset 1px 0 0 rgba(255,255,255,.07),
+          inset -1px 0 0 rgba(0,0,0,.8),
+          inset 0 -1px 0 rgba(0,0,0,.9);
+      }
+      .deck::before,.deck::after{ /* małe śrubki w rogach obudowy */
+        content:"";position:absolute;width:8px;height:8px;border-radius:50%;
+        background:
+          linear-gradient(45deg,transparent 42%,rgba(0,0,0,.85) 42% 58%,transparent 58%),
+          radial-gradient(circle at 35% 30%,#c9ccd0,#4a4d51 72%);
+        box-shadow:inset 0 0 0 1px rgba(0,0,0,.75),0 1px 1px rgba(255,255,255,.14);
+      }
+      .deck::before{top:10px;left:10px}
+      .deck::after{top:10px;right:10px}
+      .deck-head{
+        display:flex;align-items:center;justify-content:space-between;gap:10px;
+        padding:0 14px 13px;margin-bottom:14px;
+        border-bottom:1px solid var(--line-soft);
+        box-shadow:0 1px 0 rgba(255,255,255,.045);
+      }
+      .deck-brand{font-weight:700;font-size:19px;letter-spacing:-.02em;display:flex;gap:8px;align-items:baseline;color:var(--ink);white-space:nowrap}
+      .deck-brand .bars{display:flex;gap:2.5px;align-items:flex-end;align-self:center}
+      .deck-brand .bars i{display:block;width:2.5px;border-radius:1px;background:var(--silver)}
+      .deck-brand .bars i:nth-child(1){height:10px;background:var(--silver-dim)}
+      .deck-brand .bars i:nth-child(2){height:15px}
+      .deck-brand .bars i:nth-child(3){height:15px;background:var(--orange)}
+      .deck-brand .model{font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:.2em;color:var(--faint)}
+      .stereo{font-family:var(--mono);font-size:9.5px;font-weight:600;letter-spacing:.26em;color:var(--faint);display:flex;align-items:center;gap:7px;white-space:nowrap}
+      .stereo .dot{width:7px;height:7px;border-radius:50%;background:#3d4044;box-shadow:inset 0 1px 2px rgba(0,0,0,.9)}
+      body.is-playing .stereo{color:var(--ink-soft)}
+      body.is-playing .stereo .dot{background:var(--red);box-shadow:0 0 9px rgba(255,53,36,.85)}
+
+      /* ---------- okienko z kasetą ---------- */
+      .cassette-well{
+        background:#040405;border-radius:10px;padding:9px;
+        border:1px solid rgba(255,255,255,.13);
+        box-shadow:inset 0 4px 18px rgba(0,0,0,.95),inset 0 -1px 0 rgba(255,255,255,.07),0 1px 0 rgba(255,255,255,.06);
+      }
+      .cassette{
+        position:relative;border-radius:7px;aspect-ratio:1.58;width:100%;padding:0;text-align:left;
+        background:linear-gradient(165deg,#1e2022,#0c0d0e 72%);
+        border:1px solid rgba(255,255,255,.09);
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 8px 20px rgba(0,0,0,.75);
+        overflow:hidden;display:block;transition:transform .35s cubic-bezier(.3,1.4,.5,1);
+      }
+      .cassette::after{ /* odbicie światła na przyciemnianej szybce */
+        content:"";position:absolute;inset:0;pointer-events:none;z-index:3;
+        background:linear-gradient(112deg,rgba(255,255,255,.13) 0%,rgba(255,255,255,.035) 26%,transparent 46%);
+      }
+      .cassette.ejecting{transform:translateY(-24px) rotate(-1.2deg)}
+      .cassette .label{
+        position:absolute;inset:6.5% 4.5% 23% 4.5%;border-radius:5px;overflow:hidden;
+        background:linear-gradient(165deg,#242628,#121314 78%);color:var(--ink);
+        border:1px solid rgba(255,255,255,.1);
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.1);
+        display:flex;flex-direction:column;
+      }
+      .cassette .label-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:10px 14px 0;max-height:44%;overflow:hidden;flex:none}
+      .cassette .st-name{flex:1 1 auto;min-width:0;font-weight:700;font-size:clamp(19px,6vw,27px);letter-spacing:.005em;line-height:1.04;text-transform:uppercase;text-wrap:balance;overflow-wrap:break-word;color:#f4f5f6}
+      .cassette .st-meta{flex:0 1 auto;max-width:42%;font-family:var(--mono);font-size:clamp(8.5px,2.6vw,10px);font-weight:600;letter-spacing:.18em;line-height:1.35;text-transform:uppercase;color:var(--silver-dim);text-align:right;padding-top:3px;overflow-wrap:break-word}
+      .cassette .side{
+        position:absolute;left:14px;top:60%;transform:translateY(-50%);
+        border:1.5px solid rgba(255,255,255,.55);border-radius:4px;font-weight:700;font-size:12px;
+        width:23px;height:23px;display:grid;place-items:center;color:var(--silver);
+      }
+      .cassette .ninety{position:absolute;right:14px;top:60%;transform:translateY(-50%);text-align:center;line-height:1;color:var(--silver)}
+      .cassette .ninety b{font-size:21px;font-weight:700;letter-spacing:-.02em}
+      .cassette .ninety span{display:block;font-family:var(--mono);font-size:8px;font-weight:600;letter-spacing:.24em;color:var(--faint);margin-top:3px}
+      .tape-window{
+        position:absolute;left:18%;right:18%;top:43%;height:33%;border-radius:999px;
+        background:linear-gradient(180deg,#17130e,#090807);
+        border:1px solid rgba(255,255,255,.1);
+        box-shadow:inset 0 4px 12px rgba(0,0,0,.95),inset 0 -1px 0 rgba(255,255,255,.06);
+        display:flex;align-items:center;justify-content:space-between;padding:0 4%;
+      }
+      .reel{width:25%;aspect-ratio:1;flex:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.8))}
+      .reel svg{width:100%;height:100%;display:block}
+      .tape-line{flex:1;height:44%;margin:0 2%;border-radius:3px;
+        background:repeating-linear-gradient(90deg,rgba(255,220,170,.1) 0 2px,transparent 2px 7px),linear-gradient(180deg,#2c2013,#191008);}
+      body.is-playing .reel-l svg{animation:spin 3.4s linear infinite}
+      body.is-playing .reel-r svg{animation:spin 2.1s linear infinite}
+      body.is-seeking .reel-l svg,body.is-seeking .reel-r svg{animation:spin .45s linear infinite}
+      body.is-seeking.seek-back .reel-l svg,body.is-seeking.seek-back .reel-r svg{animation-direction:reverse}
+      @keyframes spin{to{transform:rotate(360deg)}}
+      /* cienka kolorowa kreska stacji zamiast szerokiego paska */
+      .cassette .stripe{position:absolute;left:0;right:0;bottom:0;height:4px}
+      .pattern-stripes{background:linear-gradient(90deg,var(--tape),var(--tape2))}
+      .pattern-duo{background:linear-gradient(90deg,var(--tape) 0 62%,var(--tape2) 62% 100%)}
+      .pattern-diag{background:repeating-linear-gradient(115deg,var(--tape) 0 12px,var(--tape2) 12px 24px)}
+      .pattern-checker{background:repeating-conic-gradient(var(--tape) 0% 25%,var(--tape2) 0% 50%) 0 0/18px 18px}
+      .pattern-dots{background:radial-gradient(circle at 6px 6px,var(--tape2) 4px,transparent 5px) 0 0/18px 18px,var(--tape)}
+      .pattern-waves{background:repeating-radial-gradient(circle at 50% 140%,var(--tape) 0 8px,var(--tape2) 8px 16px)}
+      .cassette .engrave{
+        position:absolute;left:50%;bottom:6.5%;transform:translateX(-50%);z-index:2;
+        font-family:var(--mono);font-size:8px;font-weight:600;letter-spacing:.34em;
+        color:#7c8086;white-space:nowrap;text-transform:uppercase;
+      }
+      .cassette .screws{position:absolute;left:0;right:0;bottom:4.5%;display:flex;justify-content:space-between;padding:0 5%;z-index:2}
+      .cassette .screws i{width:8px;height:8px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#9a9da1,#26282b 75%);box-shadow:inset 0 0 0 1px rgba(0,0,0,.8)}
+      .cassette .holes{display:none}
+
+      /* ---------- ciemny wyświetlacz z bursztynowym podświetleniem ---------- */
+      .lcd-row{display:flex;gap:11px;align-items:stretch;margin-top:14px}
+      .lcd{
+        flex:1;min-width:0;border-radius:9px;padding:12px 15px 11px;
+        background:linear-gradient(180deg,#101214,#070809 70%);
+        border:1px solid rgba(255,255,255,.13);color:var(--ink);
+        box-shadow:inset 0 3px 12px rgba(0,0,0,.9),inset 0 -1px 0 rgba(255,255,255,.05),0 1px 0 rgba(255,255,255,.05);
+        font-family:var(--mono);
+      }
+      .lcd .lcd-name{font-size:clamp(18px,5.4vw,23px);font-weight:600;letter-spacing:.03em;line-height:1.12;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase;color:var(--amber);text-shadow:0 0 14px rgba(255,171,74,.32)}
+      .lcd .lcd-sub{display:flex;justify-content:space-between;gap:10px;margin-top:6px;font-size:10.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--silver-dim)}
+      .lcd .lcd-sub span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .lcd .lcd-status{display:flex;justify-content:space-between;gap:10px;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.1);font-size:11.5px;font-weight:600;letter-spacing:.16em;color:var(--silver)}
+      .lcd .live{display:inline-flex;align-items:center;gap:7px}
+      .lcd .live i{width:7px;height:7px;border-radius:50%;background:#3d4044}
+      body.is-playing .lcd .live i{background:var(--red);box-shadow:0 0 8px rgba(255,53,36,.85);animation:pulse 1.6s ease infinite}
+      @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+      .heart-btn{
+        width:56px;flex:none;border-radius:50%;align-self:center;height:56px;
+        background:linear-gradient(180deg,#2b2d30,#141516);border:1px solid rgba(255,255,255,.17);
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 4px 10px rgba(0,0,0,.75);
+        display:grid;place-items:center;font-size:24px;color:#6d7177;line-height:1;
+      }
+      .heart-btn:active{transform:scale(.94);box-shadow:inset 0 3px 9px rgba(0,0,0,.9)}
+      .heart-btn[aria-pressed="true"]{color:var(--red)}
+      .heart-btn[aria-pressed="true"] .heart-ico{animation:heartPop .35s ease}
+      @keyframes heartPop{40%{transform:scale(1.35)}}
+
+      /* ---------- głośność: suwak jak kółko na krawędzi ---------- */
+      .volume{display:flex;align-items:center;gap:13px;padding:10px 3px 2px}
+      .volume label{font-family:var(--mono);font-size:9.5px;font-weight:600;letter-spacing:.26em;color:var(--faint);white-space:nowrap}
+      .volume input[type="range"]{
+        flex:1;min-width:0;height:48px;margin:0;background:transparent;
+        -webkit-appearance:none;appearance:none;cursor:pointer;
+      }
+      .volume input[type="range"]::-webkit-slider-runnable-track{
+        height:2px;background:linear-gradient(90deg,#4a4d51,#2b2d30);border-radius:2px;
+        box-shadow:0 1px 0 rgba(255,255,255,.07);
+      }
+      .volume input[type="range"]::-webkit-slider-thumb{
+        -webkit-appearance:none;appearance:none;width:15px;height:27px;margin-top:-12.5px;border-radius:3px;
+        background:repeating-linear-gradient(90deg,rgba(0,0,0,.4) 0 1.5px,transparent 1.5px 4px),linear-gradient(180deg,#e8eaec,#9a9da1);
+        border:1px solid #000;box-shadow:0 3px 8px rgba(0,0,0,.8),inset 0 1px 0 #fff;
+      }
+      .volume input[type="range"]::-moz-range-track{height:2px;background:#3a3d40;border-radius:2px}
+      .volume input[type="range"]::-moz-range-thumb{
+        width:14px;height:26px;border-radius:3px;border:1px solid #000;
+        background:repeating-linear-gradient(90deg,rgba(0,0,0,.4) 0 1.5px,transparent 1.5px 4px),linear-gradient(180deg,#e8eaec,#9a9da1);
+        box-shadow:0 3px 8px rgba(0,0,0,.8);
+      }
+
+      /* ---------- klawisze na krawędzi obudowy ---------- */
+      .transport{display:grid;grid-template-columns:1fr 1fr 1.16fr 1fr 1fr;gap:6px;margin-top:9px}
+      .key{
+        border-radius:9px;padding:11px 2px 9px;min-height:66px;
+        background:linear-gradient(180deg,#2c2e31,#151617 72%);
+        border:1px solid rgba(255,255,255,.15);color:#e8eaec;
+        box-shadow:0 3px 0 #000,0 8px 16px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.22);
+        display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+        transition:transform .06s ease,box-shadow .06s ease;
+      }
+      .key .ico{font-size:17px;line-height:1;color:var(--silver)}
+      .key .cap{font-family:var(--mono);font-size:9.5px;font-weight:700;letter-spacing:.2em;color:#c9ccd0}
+      .key .pl{font-size:9px;font-weight:500;color:var(--faint);letter-spacing:0;white-space:nowrap}
+      .key:active,.key.pressed{transform:translateY(2px);box-shadow:0 1px 0 #000,inset 0 3px 10px rgba(0,0,0,.85)}
+      .key.play{border-color:rgba(255,90,0,.6);background:linear-gradient(180deg,#333538,#191a1b 72%)}
+      .key.play .ico{color:var(--orange);font-size:19px}
+      .key.play .cap{color:#fff}
+      body.is-playing .key.play{transform:translateY(2px);box-shadow:0 1px 0 #000,inset 0 3px 12px rgba(0,0,0,.9),inset 0 0 0 1px rgba(255,90,0,.35)}
+      .deck-hint{text-align:center;color:var(--ink-soft);font-size:13px;font-weight:500;margin:17px 10px 0;line-height:1.55}
+      .deck-hint strong{color:var(--silver);font-weight:700}
+
+      /* ---------- odkrywanie ---------- */
+      .global-box{
+        background:var(--panel);border:1px solid var(--line);border-radius:14px;
+        padding:18px 16px 15px;margin-bottom:22px;
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 16px 36px rgba(0,0,0,.7);
+      }
+      .global-box h2{margin:0;font-size:18px;font-weight:700;letter-spacing:-.015em}
+      .global-box .global-hint{margin:6px 0 14px;font-size:13.5px;font-weight:500;color:var(--ink-soft);line-height:1.5}
+      .global-row{display:flex;gap:8px}
+      .global-row input{
+        flex:1;min-width:0;height:56px;border-radius:10px;border:1px solid #2e3033;
+        background:#050506;padding:0 16px;font:inherit;font-size:16px;font-weight:500;color:var(--ink);
+        box-shadow:inset 0 3px 10px rgba(0,0,0,.9);
+      }
+      .global-row input::placeholder{color:var(--faint)}
+      .global-row button{
+        flex:none;min-height:56px;border-radius:10px;padding:0 22px;
+        background:linear-gradient(180deg,#f2f3f4,#c4c7cb);color:#000;
+        font-weight:800;font-size:15.5px;border:1px solid #000;
+        box-shadow:inset 0 1px 0 #fff,0 5px 14px rgba(0,0,0,.7);
+      }
+      .global-row button:active{transform:translateY(1px)}
+      .global-row button[disabled]{opacity:.55;box-shadow:none}
+      .global-status{margin:13px 2px 0;font-size:14px;font-weight:600;line-height:1.55;color:var(--silver)}
+      .global-status .skipped{display:block;margin-top:3px;font-weight:500;color:var(--ink-soft);font-size:13px}
+      .global-grid{margin-top:14px}
+      .global-credit{margin:12px 2px 0;font-size:12px;font-weight:500;color:var(--faint)}
+      .global-credit a{color:var(--ink-soft)}
+      .collection-title{
+        font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.24em;
+        text-transform:uppercase;color:var(--ink-soft);margin:0 2px 13px;
+        display:flex;align-items:center;gap:12px;
+      }
+      .collection-title::after{content:"";flex:1;height:1px;background:var(--line-soft)}
+      .search-wrap{position:relative;margin-bottom:12px}
+      .search-wrap .mag{position:absolute;left:16px;top:50%;transform:translateY(-50%);font-size:19px;color:var(--faint);pointer-events:none}
+      .search{
+        width:100%;height:56px;border-radius:10px;border:1px solid #2e3033;
+        background:#050506;padding:0 16px 0 48px;font:inherit;font-size:16px;font-weight:500;color:var(--ink);
+        box-shadow:inset 0 3px 10px rgba(0,0,0,.9);
+      }
+      .search::placeholder{color:var(--faint)}
+      .chips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:16px}
+      .chip{
+        border-radius:8px;padding:0 15px;min-height:48px;
+        font-family:var(--mono);font-weight:600;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;
+        background:transparent;border:1px solid var(--line);color:var(--ink-soft);
+      }
+      .chip[aria-pressed="true"]{background:linear-gradient(180deg,#f2f3f4,#c9ccd0);border-color:#fff;color:#000;box-shadow:0 4px 12px rgba(0,0,0,.7)}
+      .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+      @media (max-width:360px){.grid{grid-template-columns:minmax(0,1fr)}}
+      .station-card{
+        background:var(--panel);border-radius:12px;padding:10px;text-align:left;position:relative;min-width:0;
+        border:1px solid var(--line);
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 10px 24px rgba(0,0,0,.65);
+        display:flex;flex-direction:column;gap:10px;min-height:48px;width:100%;
+      }
+      .station-card:active{transform:scale(.98)}
+      .station-card.current{border-color:rgba(255,90,0,.75);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 0 0 1px rgba(255,90,0,.45),0 10px 24px rgba(0,0,0,.65)}
+      .mini-tape{position:relative;border-radius:7px;aspect-ratio:1.58;overflow:hidden;background:linear-gradient(160deg,#1e2022,#0c0d0e 72%);border:1px solid rgba(255,255,255,.09);box-shadow:inset 0 1px 0 rgba(255,255,255,.13)}
+      .mini-tape .m-label{position:absolute;inset:7% 5% 25% 5%;border-radius:4px;overflow:hidden;display:flex;flex-direction:column;background:linear-gradient(165deg,#242628,#121314 78%);color:var(--ink);border:1px solid rgba(255,255,255,.09)}
+      .mini-tape .m-name{font-weight:700;font-size:13.5px;letter-spacing:.01em;text-transform:uppercase;line-height:1.08;padding:8px 9px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#f4f5f6}
+      .mini-tape .m-window{position:absolute;left:15%;right:15%;top:39%;height:36%;border-radius:999px;background:linear-gradient(180deg,#17130e,#090807);border:1px solid rgba(255,255,255,.09);box-shadow:inset 0 3px 8px rgba(0,0,0,.95);display:flex;align-items:center;justify-content:space-between;padding:0 4%}
+      .mini-tape .m-reel{width:29%;aspect-ratio:1}
+      .mini-tape .m-reel svg{width:100%;height:100%;display:block}
+      .station-card.playing-now .m-reel svg{animation:spin 2.4s linear infinite}
+      .mini-tape .m-stripe{position:absolute;left:0;right:0;bottom:0;height:4px}
+      .card-row{display:flex;align-items:flex-start;gap:6px}
+      .card-text{flex:1;min-width:0}
+      .card-name{font-weight:700;font-size:15.5px;line-height:1.18;color:var(--ink)}
+      .card-meta{font-size:12.5px;font-weight:500;color:var(--ink-soft);margin-top:3px;line-height:1.4}
+      .card-heart{width:48px;height:48px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:21px;color:#5d6167;background:transparent}
+      .card-heart[aria-pressed="true"]{color:var(--red)}
+      .stream-badge{
+        display:inline-block;font-family:var(--mono);font-size:9.5px;font-weight:600;
+        letter-spacing:.1em;border-radius:5px;padding:2px 7px;margin-top:6px;
+        border:1px solid var(--line);color:var(--silver-dim);text-transform:uppercase;
+      }
+      .stream-badge.http{border-color:rgba(255,53,36,.45);color:#ff8a7d}
+      .now-badge{
+        position:absolute;top:17px;right:17px;z-index:2;
+        background:var(--orange);color:#000;font-family:var(--mono);
+        font-size:9.5px;font-weight:700;letter-spacing:.14em;border-radius:5px;padding:4px 8px;
+        box-shadow:0 4px 12px rgba(0,0,0,.75);
+      }
+      .empty{
+        text-align:center;padding:38px 22px;background:var(--panel);
+        border:1px dashed #33363a;border-radius:14px;color:var(--ink-soft);
+      }
+      .empty .big{font-size:38px;margin-bottom:9px;color:var(--silver-dim);line-height:1}
+      .empty h2{color:var(--ink);font-size:19px;margin:0 0 7px;font-weight:700}
+      .empty p{margin:0 0 18px;font-size:14.5px;line-height:1.55;font-weight:500}
+      .cta{
+        background:linear-gradient(180deg,#f2f3f4,#c9ccd0);color:#000;font-weight:800;font-size:15.5px;
+        border-radius:10px;padding:0 26px;min-height:54px;border:1px solid #000;
+        box-shadow:inset 0 1px 0 #fff,0 6px 16px rgba(0,0,0,.7);
+      }
+      .cta:active{transform:translateY(1px)}
+
+      /* ---------- półka: czarna ściana, metalowa listwa, ciemne grzbiety ---------- */
+      #screen-shelf{
+        position:relative;isolation:isolate;overflow:hidden;background:#000;
+        width:100vw;margin:-10px calc(50% - 50vw) 0;
+        padding:4px 0 22px;
+      }
+      #screen-shelf::before{ /* ledwo widoczne plakaty na czarnej ścianie */
+        content:"";position:absolute;inset:-28px;z-index:-2;
+        filter:blur(10px) saturate(.32) brightness(.42);
+        background:
+          radial-gradient(circle,rgba(244,222,170,.8) 0 30%,transparent 31%) 12% 10% / 150px 150px no-repeat,
+          radial-gradient(circle,rgba(200,205,212,.75) 0 26%,transparent 27%) 86% 16% / 170px 170px no-repeat,
+          radial-gradient(circle,rgba(232,221,196,.8) 0 24%,transparent 25%) 58% 6% / 130px 130px no-repeat,
+          linear-gradient(#1d3a3c,#1d3a3c) 3% 4% / 23% 42% no-repeat,
+          linear-gradient(#6e4c1d,#6e4c1d) 29% 0% / 19% 36% no-repeat,
+          linear-gradient(#5c2a1f,#5c2a1f) 52% 5% / 21% 44% no-repeat,
+          linear-gradient(#16222f,#16222f) 77% 2% / 20% 38% no-repeat,
+          linear-gradient(#4c4638,#4c4638) 8% 52% / 18% 34% no-repeat,
+          linear-gradient(#39402c,#39402c) 34% 58% / 22% 36% no-repeat,
+          linear-gradient(#382633,#382633) 62% 54% / 18% 32% no-repeat,
+          linear-gradient(#6e3717,#6e3717) 84% 60% / 19% 34% no-repeat,
+          #000000;
+      }
+      #screen-shelf::after{
+        content:"";position:absolute;inset:0;z-index:-1;
+        background:linear-gradient(180deg,rgba(0,0,0,.42) 0%,rgba(0,0,0,.62) 52%,rgba(0,0,0,.94) 100%);
+      }
+      #shelfWrap{position:relative}
+      .shelf-bubble{
+        position:absolute;top:6px;left:50%;transform:translate(-50%,0);z-index:10;
+        width:max-content;max-width:min(80vw,340px);text-align:center;pointer-events:none;
+        background:linear-gradient(180deg,#1d1f21,#101112);color:var(--ink);
+        border:1px solid var(--line);border-radius:11px;padding:9px 16px 10px;
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.13),0 14px 30px rgba(0,0,0,.85);
+      }
+      .shelf-bubble::after{
+        content:"";position:absolute;left:50%;bottom:-6px;width:12px;height:12px;
+        background:#101112;border-right:1px solid var(--line);border-bottom:1px solid var(--line);
+        transform:translateX(-50%) rotate(45deg);border-radius:2px;
+      }
+      .shelf-bubble .bubble-name{font-weight:700;font-size:15.5px;line-height:1.18;letter-spacing:-.01em}
+      .shelf-bubble .bubble-meta{
+        font-size:12px;font-weight:500;color:var(--ink-soft);margin-top:3px;
+        white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+      }
+      .shelf-bubble.pop{animation:bubblePop .3s cubic-bezier(.3,1.3,.5,1)}
+      @keyframes bubblePop{
+        from{opacity:.3;transform:translate(-50%,7px) scale(.96)}
+        to{opacity:1;transform:translate(-50%,0) scale(1)}
+      }
+      @media (prefers-reduced-motion:reduce){.shelf-bubble.pop{animation:none}}
+      .spine-row{
+        display:flex;gap:4px;align-items:flex-end;
+        overflow-x:auto;overflow-y:hidden;
+        padding:196px calc(50% - 18px) 0;
+        scroll-snap-type:x mandatory;
+        -webkit-overflow-scrolling:touch;
+        scrollbar-width:none;cursor:grab;
+      }
+      .spine-row::-webkit-scrollbar{display:none}
+      .spine-row.dragging{cursor:grabbing;scroll-snap-type:none}
+      .spine-item{
+        flex:0 0 36px;width:36px;min-width:0;height:160px;scroll-snap-align:center;scroll-snap-stop:always;
+        position:relative;border-radius:3px 3px 0 0;
+      }
+      .spine{
+        position:relative;width:100%;min-width:0;height:100%;border-radius:3px 3px 1px 1px;overflow:hidden;
+        display:flex;flex-direction:column;align-items:stretch;
+        border:1px solid #000;color:var(--ink);
+        background:linear-gradient(90deg,rgba(255,255,255,.17),transparent 30%,rgba(0,0,0,.5) 90%),linear-gradient(180deg,#242628,#101112);
+        box-shadow:inset 1px 0 0 rgba(255,255,255,.22),inset -2px 0 4px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.2),0 4px 10px rgba(0,0,0,.8);
+        transform-origin:50% 100%;will-change:transform;
+      }
+      .spine>*{min-width:0;max-width:100%}
+      .spine .sp-band{flex:none;height:7px;position:relative}
+      .spine .sp-band::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:rgba(0,0,0,.65)}
+      .spine .sp-band.bottom{height:6px}
+      .spine .sp-band.bottom::after{bottom:auto;top:0}
+      .spine .sp-logo{flex:none;display:flex;gap:1.5px;justify-content:center;align-items:flex-end;padding:6px 0 2px}
+      .spine .sp-logo i{display:block;width:2.5px;border-radius:1px}
+      .spine .sp-logo i:nth-child(1){height:6px}
+      .spine .sp-logo i:nth-child(2),.spine .sp-logo i:nth-child(3){height:9px}
+      .spine .sp-name-wrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:3px 0}
+      .spine .sp-name{
+        writing-mode:vertical-rl;transform:rotate(180deg);
+        font-weight:700;letter-spacing:.03em;line-height:1;text-transform:uppercase;color:#f0f1f2;
+        white-space:nowrap;max-height:100%;overflow:hidden;text-overflow:ellipsis;
+      }
+      .spine .sp-genre{
+        flex:none;text-align:center;font-family:var(--mono);
+        font-size:6.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;
+        color:var(--silver-dim);padding:2px 1px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+      }
+      .spine .sp-90{flex:none;text-align:center;font-weight:700;font-size:10px;line-height:1;padding:3px 0 5px;color:var(--silver)}
+      .spine .sp-90 span{font-family:var(--mono);font-size:6px;font-weight:600;letter-spacing:.12em;color:var(--faint)}
+      .spine-item.current .spine{box-shadow:inset 1px 0 0 rgba(255,255,255,.22),inset -2px 0 4px rgba(0,0,0,.75),0 0 0 1.5px var(--orange),0 8px 20px rgba(0,0,0,.85)}
+      .spine-badge{
+        position:absolute;top:-22px;left:50%;transform:translateX(-50%);z-index:4;
+        background:var(--orange);color:#000;font-family:var(--mono);
+        font-size:9.5px;font-weight:700;letter-spacing:.12em;border-radius:5px;padding:3px 8px;
+        box-shadow:0 4px 12px rgba(0,0,0,.8);white-space:nowrap;pointer-events:none;
+      }
+      .spine-item.is-center .spine-badge{display:none}
+      .spine-remove{
+        position:absolute;top:-13px;right:-9px;z-index:5;
+        width:34px;height:34px;min-width:34px;min-height:34px;border-radius:50%;
+        display:grid;place-items:center;font-size:19px;font-weight:700;line-height:1;
+        background:linear-gradient(180deg,#2b2d30,#141516);color:var(--silver);
+        border:1px solid var(--line);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 4px 10px rgba(0,0,0,.85);
+        opacity:0;pointer-events:none;
+        transition:opacity .18s ease,top .18s ease,right .18s ease;
+      }
+      .spine-item.is-center .spine-remove{top:-124px;right:-21px}
+      .spine-item.is-center .spine-remove,.spine-item:focus-visible .spine-remove{opacity:1;pointer-events:auto}
+      .spine-remove:active{transform:scale(.92);color:var(--red)}
+      .shelf-board{ /* czarna metalowa listwa pod kasetami */
+        height:11px;
+        background:linear-gradient(180deg,#43464a 0%,#1a1b1d 38%,#050506 100%);
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 16px 28px rgba(0,0,0,.9);
+      }
+      .shelf-caption{text-align:center;max-width:520px;margin:15px auto 0;padding:0 16px}
+      .shelf-caption .cap-count{font-family:var(--mono);font-size:11.5px;font-weight:600;letter-spacing:.18em;color:var(--ink-soft);margin-top:6px}
+      .shelf-remove-center{
+        margin-top:11px;min-height:48px;padding:0 20px;border-radius:999px;
+        font-weight:700;font-size:13.5px;color:var(--ink-soft);
+        background:rgba(10,10,11,.85);border:1px solid var(--line);
+      }
+      .shelf-remove-center:active{color:var(--red);transform:translateY(1px)}
+      #shelfEmpty{max-width:512px;margin:26px auto 6px;background:rgba(10,10,11,.88)}
+      @media (max-width:560px){#shelfEmpty{margin-left:14px;margin-right:14px}}
+
+      footer{margin-top:26px;text-align:center;color:var(--faint);font-size:12.5px;font-weight:500;line-height:1.65;padding:0 14px}
+
+      /* toast */
+      .toast{
+        position:fixed;left:50%;bottom:calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+        transform:translate(-50%,140%);z-index:60;width:min(92vw,470px);
+        background:linear-gradient(180deg,#1e2022,#101112);color:var(--ink);
+        border:1px solid var(--line);border-radius:12px;padding:15px 18px;
+        font-size:15px;font-weight:600;line-height:1.45;text-align:center;
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.13),0 18px 42px rgba(0,0,0,.9);
+        transition:transform .32s cubic-bezier(.3,1.3,.5,1),opacity .25s ease,visibility .25s;
+        pointer-events:none;opacity:0;visibility:hidden;
+      }
+      .toast.show{transform:translate(-50%,0);opacity:1;visibility:visible}
+      .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+      @media (max-width:400px){
+        .app{padding:13px 10px 26px}
+        .deck{padding:15px 12px 13px}
+        .brand{font-size:21px}
+        .tabs button{font-size:11px;letter-spacing:.1em}
+        .key .pl{font-size:8px}
+        .key .cap{letter-spacing:.12em}
+        .cassette .engrave{letter-spacing:.22em;font-size:7.5px}
+        .volume label{letter-spacing:.16em}
+      }
+      @media (prefers-reduced-motion:reduce){
+        body.is-playing .reel-l svg,body.is-playing .reel-r svg,
+        .station-card.playing-now .m-reel svg{animation-duration:9s}
+        .screen.active{animation:none}
+        html{scroll-behavior:auto}
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div class="brand">
+          <span class="bars" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span>AlbeRRadio<small>RADIO NA ŻYWO · STEREO</small></span>
+        </div>
+        <div class="spacer"></div>
+        <button class="icon-btn" id="fullscreenBtn" type="button" aria-label="Tryb pełnoekranowy" title="Pełny ekran">⛶</button>
+      </header>
+
+      <nav class="tabs" role="tablist" aria-label="Ekrany radia">
+        <button type="button" role="tab" id="tab-deck" aria-selected="true" data-screen="deck">▶ Deck</button>
+        <button type="button" role="tab" id="tab-discover" aria-selected="false" data-screen="discover">Odkrywaj</button>
+        <button type="button" role="tab" id="tab-shelf" aria-selected="false" data-screen="shelf">Półka <span class="count" id="favCount">0</span></button>
+      </nav>
+
+      <!-- ============ DECK ============ -->
+      <section class="screen active" id="screen-deck" aria-label="Magnetofon kasetowy">
+        <div class="deck">
+          <div class="deck-head">
+            <div class="deck-brand"><span class="bars" aria-hidden="true"><i></i><i></i><i></i></span>AlbeRRadio <span class="model">WM-R90</span></div>
+            <div class="stereo"><span class="dot" aria-hidden="true"></span>STEREO</div>
+          </div>
+
+          <div class="cassette-well">
+            <button class="cassette" id="cassette" type="button" aria-label="Kaseta stacji. Stuknij, aby grać lub pauzować.">
+              <span class="label" id="cassetteLabel">
+                <span class="label-top">
+                  <span class="st-name" id="tapeName">Radio</span>
+                  <span class="st-meta" id="tapeMeta">NA ŻYWO</span>
+                </span>
+                <span class="side" aria-hidden="true">A</span>
+                <span class="ninety" aria-hidden="true"><b>90</b><span>METAL</span></span>
+                <span class="tape-window" aria-hidden="true">
+                  <span class="reel reel-l"></span>
+                  <span class="tape-line"></span>
+                  <span class="reel reel-r"></span>
+                </span>
+                <span class="stripe pattern-stripes" id="tapeStripe" aria-hidden="true"></span>
+              </span>
+              <span class="engrave" aria-hidden="true">Auto Reverse · Metal Tape</span>
+              <span class="holes" aria-hidden="true"><i></i><i></i></span>
+              <span class="screws" aria-hidden="true"><i></i><i></i></span>
+            </button>
+          </div>
+
+          <div class="lcd-row">
+            <div class="lcd" aria-live="polite">
+              <div class="lcd-name" id="lcdName">—</div>
+              <div class="lcd-sub"><span id="lcdMeta">—</span><span id="lcdCounter">01 / 46</span></div>
+              <div class="lcd-status">
+                <span class="live"><i aria-hidden="true"></i><span id="lcdStatus">STOP</span></span>
+                <span id="lcdTimer">00:00</span>
+              </div>
+            </div>
+            <button class="heart-btn" id="deckHeart" type="button" aria-pressed="false" aria-label="Dodaj stację do ulubionych">
+              <span class="heart-ico" aria-hidden="true">♥</span>
+            </button>
+          </div>
+
+          <div class="volume">
+            <label for="volume">GŁOŚNOŚĆ</label>
+            <input type="range" id="volume" min="0" max="100" value="90" aria-label="Głośność" />
+          </div>
+
+          <div class="transport" role="group" aria-label="Klawisze magnetofonu">
+            <button class="key" id="btnRew" type="button" aria-label="Poprzednia stacja">
+              <span class="ico" aria-hidden="true">◂◂</span><span class="cap">REW</span><span class="pl">poprzednia</span>
+            </button>
+            <button class="key" id="btnFf" type="button" aria-label="Następna stacja">
+              <span class="ico" aria-hidden="true">▸▸</span><span class="cap">FF</span><span class="pl">następna</span>
+            </button>
+            <button class="key play" id="btnPlay" type="button" aria-label="Graj">
+              <span class="ico" id="playIco" aria-hidden="true">▶</span><span class="cap" id="playCap">PLAY</span><span class="pl" id="playPl">graj</span>
+            </button>
+            <button class="key" id="btnStop" type="button" aria-label="Stop">
+              <span class="ico" aria-hidden="true">■</span><span class="cap">STOP</span><span class="pl">zatrzymaj</span>
+            </button>
+            <button class="key" id="btnEject" type="button" aria-label="Wysuń kasetę i przejdź do półki">
+              <span class="ico" aria-hidden="true">⏏</span><span class="cap">EJECT</span><span class="pl">półka</span>
+            </button>
+          </div>
+        </div>
+        <p class="deck-hint">Stuknij <strong>PLAY</strong>, aby słuchać na żywo. Klawisze <strong>REW / FF</strong> przełączają stacje jak przewijanie taśmy, a serce zapisuje kasetę na Twojej półce. W Chrome radio gra dalej w tle — sterowanie znajdziesz w powiadomieniu i na ekranie blokady.</p>
+      </section>
+
+      <!-- ============ ODKRYWAJ ============ -->
+      <section class="screen" id="screen-discover" aria-label="Odkrywanie stacji">
+        <div class="global-box">
+          <h2>Szukaj na całym świecie</h2>
+          <p class="global-hint">Wpisz nazwę stacji, miasto, kraj albo gatunek. Znalezione kasety możesz od razu grać i zapisywać sercem na Półce.</p>
+          <form class="global-row" id="globalForm">
+            <input id="globalSearch" type="search" placeholder="np. Trójka, jazz, Warszawa…" aria-label="Szukaj stacji na całym świecie" autocomplete="off" enterkeyhint="search" />
+            <button type="submit" id="globalBtn">Szukaj</button>
+          </form>
+          <p class="global-status" id="globalStatus" aria-live="polite" hidden></p>
+          <div class="grid global-grid" id="globalGrid" hidden></div>
+          <p class="global-credit">Katalog stacji: <a href="https://www.radio-browser.info/" target="_blank" rel="noopener">Radio Browser</a></p>
+        </div>
+
+        <h2 class="collection-title">Kasety w kolekcji</h2>
+        <div class="search-wrap">
+          <span class="mag" aria-hidden="true">⌕</span>
+          <input class="search" id="search" type="search" placeholder="Szukaj stacji, miasta, gatunku…" aria-label="Szukaj stacji" autocomplete="off" />
+        </div>
+        <div class="chips" id="chips" role="group" aria-label="Filtr gatunków"></div>
+        <div class="grid" id="stationGrid"></div>
+        <div class="empty" id="discoverEmpty" hidden>
+          <div class="big" aria-hidden="true">◉</div>
+          <h2>Nic tu nie gra</h2>
+          <p>Żadna kaseta nie pasuje do tego wyszukiwania. Spróbuj innej nazwy albo wyczyść filtr.</p>
+          <button class="cta" id="clearFilters" type="button">Pokaż wszystkie stacje</button>
+        </div>
+      </section>
+
+      <!-- ============ PÓŁKA ============ -->
+      <section class="screen" id="screen-shelf" aria-label="Półka z ulubionymi kasetami">
+        <div id="shelfWrap">
+          <div class="shelf-bubble" id="shelfBubble" aria-hidden="true">
+            <div class="bubble-name" id="bubbleName"></div>
+            <div class="bubble-meta" id="bubbleMeta"></div>
+          </div>
+          <div class="spine-row" id="shelf" aria-label="Półka z ulubionymi kasetami ustawionymi grzbietami. Przesuwaj palcem w poziomie, stuknij grzbiet, aby grać."></div>
+          <div class="shelf-board" aria-hidden="true"></div>
+          <div class="shelf-caption">
+            <div class="cap-count" id="shelfCapCount"></div>
+            <button type="button" class="shelf-remove-center" id="shelfRemoveCenter">× Zdejmij tę kasetę z półki</button>
+          </div>
+        </div>
+        <div class="empty" id="shelfEmpty" hidden>
+          <div class="big" aria-hidden="true">♥</div>
+          <h2>Półka jest pusta</h2>
+          <p>Zapisuj ulubione stacje sercem przy decku albo na kartach w Odkrywaniu — pojawią się tutaj jako kasety.</p>
+          <button class="cta" id="goDiscover" type="button">Odkrywaj stacje</button>
+        </div>
+      </section>
+
+      <footer>
+        Ulubione i ostatnia stacja zapisują się tylko na tym telefonie.
+      </footer>
+    </div>
+
+    <div class="toast" id="toast" role="status"></div>
+    <p class="sr-only" aria-live="polite" id="srStatus"></p>
+    <audio id="audio" preload="none" playsinline></audio>
+
+    <script>
+      "use strict";
+      var STATIONS = [
+        {id:"rmf-fm", name:"RMF FM", city:"Polska", genre:"Pop", tags:["polskie","pop"], url:"https://rs101-krk.rmfstream.pl/rmf_fm", tape:"#ff6a1a", tape2:"#e8321e", label:"#f7ecd2", ink:"#221a10", pattern:"pattern-stripes"},
+        {id:"radio-zet", name:"Radio ZET", city:"Warszawa", genre:"Pop", tags:["polskie","pop"], url:"https://zt01.cdn.eurozet.pl/zet-net.mp3?redirected=01", tape:"#1b6fd1", tape2:"#0d3f7d", label:"#eaf3ff", ink:"#0d2c52", pattern:"pattern-diag"},
+        {id:"radio-357", name:"Radio 357", city:"Polska", genre:"Alternatywa", tags:["polskie","rozmowy","chill"], url:"https://n-11-21.dcs.redcdn.pl/sc/o2/radio357/live/radio357_pr.livx?preroll=0", tape:"#0e9594", tape2:"#075e5d", label:"#e6f6f0", ink:"#063d3c", pattern:"pattern-waves"},
+        {id:"tok-fm", name:"TOK FM", city:"Warszawa", genre:"Rozmowy", tags:["polskie","rozmowy"], url:"https://radiostream.pl/tuba10-1.mp3", tape:"#ffb400", tape2:"#12263f", label:"#fff3d6", ink:"#12263f", pattern:"pattern-duo"},
+        {id:"antyradio", name:"Antyradio", city:"Polska", genre:"Rock", tags:["polskie","rock","antyradio"], url:"https://n-4-2.dcs.redcdn.pl/sc/o2/Eurozet/live/antyradio.livx?audio=5", tape:"#e8321e", tape2:"#171a1f", label:"#f2e9e4", ink:"#1c1210", pattern:"pattern-diag"},
+        {id:"anty-greatest", name:"Antyradio Greatest", city:"Antyradio · Polska", genre:"Rock — największe hity", tags:["polskie","rock","antyradio"], url:"https://an.cdn.eurozet.pl/ANTGRE.mp3", tape:"#c9a227", tape2:"#171a1f", label:"#f7ecd2", ink:"#2a2008", pattern:"pattern-checker"},
+        {id:"anty-hard", name:"Antyradio Hard", city:"Antyradio · Polska", genre:"Hard rock / metal", tags:["polskie","rock","antyradio"], url:"https://an.cdn.eurozet.pl/ANTHAR.mp3", tape:"#8f1d1d", tape2:"#0c0c0c", label:"#f2e9e4", ink:"#2a0d0d", pattern:"pattern-diag"},
+        {id:"anty-classic", name:"Antyradio Classic Rock", city:"Antyradio · Polska", genre:"Classic rock", tags:["polskie","rock","antyradio"], url:"https://an.cdn.eurozet.pl/ANTCLA.mp3", tape:"#b85c1e", tape2:"#3d1e08", label:"#f7e8d8", ink:"#3d1e08", pattern:"pattern-stripes"},
+        {id:"anty-ballads", name:"Antyradio Ballads", city:"Antyradio · Polska", genre:"Rockowe ballady", tags:["polskie","rock","antyradio","chill"], url:"https://an.cdn.eurozet.pl/ANTBAL.mp3", tape:"#7d3c98", tape2:"#2a0a3d", label:"#f3eafd", ink:"#2a0a3d", pattern:"pattern-waves"},
+        {id:"anty-covers", name:"Antyradio Covers", city:"Antyradio · Polska", genre:"Covery rockowe", tags:["polskie","rock","antyradio"], url:"https://an.cdn.eurozet.pl/ANTCOV.mp3", tape:"#0e7c86", tape2:"#063d42", label:"#e6f4f5", ink:"#063d42", pattern:"pattern-dots"},
+        {id:"anty-unplugged", name:"Antyradio Unplugged", city:"Antyradio · Polska", genre:"Rock akustyczny", tags:["polskie","rock","antyradio","chill"], url:"https://an.cdn.eurozet.pl/ANTUNP.mp3", tape:"#8a5a33", tape2:"#3d2712", label:"#f5ead2", ink:"#3d2712", pattern:"pattern-duo"},
+        {id:"anty-polska", name:"Antyradio Made in Poland", city:"Antyradio · Polska", genre:"Polski rock", tags:["polskie","rock","antyradio"], url:"https://an.cdn.eurozet.pl/ANTPOL.mp3", tape:"#d90429", tape2:"#f4f4f4", label:"#ffffff", ink:"#4a0a16", pattern:"pattern-diag"},
+        {id:"anty-makak", name:"Antyradio Makak", city:"Antyradio · Polska", genre:"Metal / alternatywa", tags:["polskie","rock","antyradio"], url:"https://an.cdn.eurozet.pl/ANTMAK.mp3", tape:"#3f6212", tape2:"#111827", label:"#eef6e0", ink:"#1c2e08", pattern:"pattern-checker"},
+        {id:"anty-katowice", name:"Antyradio Katowice", city:"Antyradio · Katowice", genre:"Rock", tags:["polskie","rock","antyradio"], url:"https://an.cdn.eurozet.pl/ant-kat.mp3", tape:"#334155", tape2:"#e8321e", label:"#e8edf2", ink:"#1c2733", pattern:"pattern-duo"},
+        {id:"eska", name:"Eska", city:"Warszawa", genre:"Dance pop", tags:["polskie","pop"], url:"https://waw.ic.smcdn.pl/2380-1.mp3", tape:"#e83e9b", tape2:"#7b2ff7", label:"#fdeaf5", ink:"#4a1040", pattern:"pattern-dots"},
+        {id:"rmf-classic", name:"RMF Classic", city:"Kraków", genre:"Klasyka", tags:["polskie","klasyka"], url:"https://rs203-krk.rmfstream.pl/rmf_classic", tape:"#b8862b", tape2:"#5d3d12", label:"#f5ead2", ink:"#3d2a0c", pattern:"pattern-duo"},
+        {id:"nowy-swiat", name:"Radio Nowy Świat", city:"Polska", genre:"Kultura", tags:["polskie","rozmowy","chill"], url:"https://stream.nowyswiat.online/mp3", tape:"#2e9e5b", tape2:"#14532d", label:"#eaf6ec", ink:"#123d24", pattern:"pattern-waves"},
+        {id:"zlote-przeboje", name:"Złote Przeboje", city:"Wrocław", genre:"Oldies", tags:["polskie","pop"], url:"https://radiostream.pl/tuba9-1.mp3", tape:"#ffd21a", tape2:"#1c1c1c", label:"#fff8dc", ink:"#2a2200", pattern:"pattern-checker"},
+        {id:"zet-chilli", name:"ZET Chilli", city:"Warszawa", genre:"Chill", tags:["polskie","chill"], url:"https://ch.cdn.eurozet.pl/chi-net.mp3", tape:"#7fd1ae", tape2:"#2f7d5c", label:"#eefaf3", ink:"#173d2c", pattern:"pattern-dots"},
+        {id:"pr-jedynka", name:"Polskie Radio Jedynka", city:"Program 1 · Polska", genre:"Informacje i muzyka", tags:["polskie","polskie-radio","rozmowy"], aka:"polskie radio 1 radio 1 polskie pr1 jedynka program 1 program pierwszy", url:"http://stream3.polskieradio.pl:8950/;.mp3", tape:"#d90429", tape2:"#8f1d1d", label:"#fff5f5", ink:"#4a0a16", pattern:"pattern-stripes"},
+        {id:"pr-dwojka", name:"Polskie Radio Dwójka", city:"Program 2 · Polska", genre:"Klasyka i kultura", tags:["polskie","polskie-radio","klasyka","chill"], aka:"polskie radio 2 radio 2 polskie pr2 dwojka dwójka program 2 program drugi", url:"https://stream12.polskieradio.pl/pr2/pr2.sdp/playlist.m3u8", altUrl:"http://stream3.polskieradio.pl:8952/;.mp3", tape:"#274690", tape2:"#0b1e42", label:"#e3ebfa", ink:"#0b1e42", pattern:"pattern-duo"},
+        {id:"pr-trojka", name:"Polskie Radio Trójka", city:"Program 3 · Polska", genre:"Kultura i muzyka", tags:["polskie","polskie-radio","rozmowy","chill"], aka:"polskie radio 3 radio 3 polskie pr3 trojka trójka program 3 program trzeci", url:"https://stream13.polskieradio.pl/pr3/pr3.sdp/playlist.m3u8", altUrl:"http://stream3.polskieradio.pl:8954/;.mp3", tape:"#0e7c86", tape2:"#063d42", label:"#e6f4f5", ink:"#063d42", pattern:"pattern-waves"},
+        {id:"pr-czworka", name:"Polskie Radio Czwórka", city:"Program 4 · Polska", genre:"Młoda muzyka", tags:["polskie","polskie-radio","pop"], aka:"polskie radio 4 radio 4 polskie pr4 czworka czwórka program 4 program czwarty", url:"https://stream14.polskieradio.pl/pr4/pr4.sdp/playlist.m3u8", altUrl:"http://stream3.polskieradio.pl:8906/;stream", tape:"#7b2ff7", tape2:"#2a0a5e", label:"#efe7ff", ink:"#2a0a5e", pattern:"pattern-diag"},
+        {id:"pr-24", name:"Polskie Radio 24", city:"Polska", genre:"Informacje 24h", tags:["polskie","polskie-radio","rozmowy"], aka:"polskie radio 24 pr24 radio 24 informacje", url:"http://stream3.polskieradio.pl:8080/;.mp3", tape:"#12263f", tape2:"#e8321e", label:"#e8edf2", ink:"#12263f", pattern:"pattern-duo"},
+        {id:"pr-chopin", name:"Radio Chopin", city:"Polskie Radio · Polska", genre:"Muzyka Chopina", tags:["polskie","polskie-radio","klasyka","chill"], aka:"polskie radio chopin radio chopin chopin klasyka fortepian", url:"http://stream3.polskieradio.pl:8960/;", tape:"#8c6d1f", tape2:"#3d2a0c", label:"#f7ecd2", ink:"#3d2a0c", pattern:"pattern-checker"},
+        {id:"pr-dzieciom", name:"Radio Dzieciom", city:"Polskie Radio · Polska", genre:"Dla dzieci", tags:["polskie","polskie-radio","pop"], aka:"polskie radio dzieciom radio dzieciom dzieci", url:"https://stream85.polskieradio.pl/live/radio_dzieciom.sdp/playlist.m3u8", altUrl:"http://stream3.polskieradio.pl:8916/", tape:"#ffb400", tape2:"#ff6a1a", label:"#fff3d6", ink:"#4a2e00", pattern:"pattern-dots"},
+        {id:"pr-kierowcow", name:"Radio Kierowców", city:"Polskie Radio · Polska", genre:"Drogi i muzyka", tags:["polskie","polskie-radio","pop"], aka:"polskie radio kierowcow radio kierowców kierowcy drogi ruch", url:"http://stream3.polskieradio.pl:8918/", tape:"#2e9e5b", tape2:"#14532d", label:"#eaf6ec", ink:"#123d24", pattern:"pattern-stripes"},
+        {id:"kexp", name:"KEXP", city:"Seattle", genre:"Indie", tags:["rock","chill"], url:"https://kexp-mp3-128.streamguys1.com/kexp128.mp3", tape:"#ff8a3d", tape2:"#c63d00", label:"#f7ecd2", ink:"#33190a", pattern:"pattern-stripes"},
+        {id:"radio-paradise", name:"Paradise Main Mix", city:"Radio Paradise", genre:"Eklektyczna", tags:["rock","chill","paradise"], url:"https://stream.radioparadise.com/aac-320", tape:"#e86a92", tape2:"#5e2a84", label:"#fdeef4", ink:"#3d1440", pattern:"pattern-waves"},
+        {id:"paradise-mellow", name:"Paradise Mellow Mix", city:"Radio Paradise", genre:"Mellow / spokojna", tags:["chill","paradise"], url:"https://stream.radioparadise.com/mellow-320", tape:"#f2a7c3", tape2:"#c2527d", label:"#fdf0f5", ink:"#571f38", pattern:"pattern-dots"},
+        {id:"paradise-rock", name:"Paradise RockIt!", city:"Radio Paradise", genre:"Rock", tags:["rock","paradise"], url:"https://stream.radioparadise.com/rock-320", tape:"#e8321e", tape2:"#7a0d00", label:"#fdecea", ink:"#4a0d06", pattern:"pattern-diag"},
+        {id:"paradise-global", name:"Paradise Global", city:"Radio Paradise", genre:"Muzyka świata", tags:["chill","paradise"], url:"https://stream.radioparadise.com/global-320", tape:"#0e9594", tape2:"#0b3d5c", label:"#e6f6f6", ink:"#063d3c", pattern:"pattern-waves"},
+        {id:"paradise-beyond", name:"Paradise Beyond...", city:"Radio Paradise", genre:"Eksperymentalna", tags:["chill","paradise"], url:"https://stream.radioparadise.com/beyond-320", tape:"#274690", tape2:"#0b1e42", label:"#e3ebfa", ink:"#0b1e42", pattern:"pattern-duo"},
+        {id:"paradise-velvet", name:"Paradise Velvet", city:"Radio Paradise", genre:"Eklektyczna", tags:["chill","paradise"], url:"https://stream.radioparadise.com/velvet-320", tape:"#6d1f4e", tape2:"#2a0a1e", label:"#f9e8f1", ink:"#3d0f2a", pattern:"pattern-waves"},
+        {id:"paradise-sanctuary", name:"Paradise Sanctuary", city:"Radio Paradise", genre:"Ambient", tags:["chill","paradise"], url:"https://stream.radioparadise.com/sanctuary", tape:"#7fb069", tape2:"#2d4a22", label:"#eef6e6", ink:"#243d1a", pattern:"pattern-dots"},
+        {id:"paradise-parasoul", name:"Paradise ParaSoul", city:"Radio Paradise", genre:"Soul / funk", tags:["chill","klasyka","paradise"], url:"https://stream.radioparadise.com/parasoul-320", tape:"#e07a2f", tape2:"#5e2a0a", label:"#fdeedd", ink:"#4a2208", pattern:"pattern-stripes"},
+        {id:"paradise-serenity", name:"Paradise Serenity", city:"Radio Paradise", genre:"Ambient", tags:["chill","paradise"], url:"https://stream.radioparadise.com/serenity", tape:"#8ecae6", tape2:"#27607d", label:"#eaf6fc", ink:"#173d52", pattern:"pattern-waves"},
+        {id:"paradise-kfat", name:"Paradise KFAT", city:"Radio Paradise", genre:"Americana", tags:["rock","chill","paradise"], url:"https://stream.radioparadise.com/kfat-320", tape:"#a2672a", tape2:"#40260c", label:"#f5ead2", ink:"#40260c", pattern:"pattern-checker"},
+        {id:"paradise-2050", name:"Paradise Radio 2050", city:"Radio Paradise", genre:"Rozmowy i muzyka", tags:["rozmowy","chill","paradise"], url:"https://stream.radioparadise.com/radio2050-320", tape:"#00b8d9", tape2:"#123a6d", label:"#e6f8fc", ink:"#0a2e3d", pattern:"pattern-diag"},
+        {id:"lolli-hits", name:"Lolli Hits", city:"LolliRadio · Rzym", genre:"Pop / hity", tags:["pop","lolli"], url:"https://stream.lolliradio.net/lolli_hits.mp3", tape:"#ff4d8d", tape2:"#c2185b", label:"#fdeaf2", ink:"#57102e", pattern:"pattern-dots"},
+        {id:"lolli-dance", name:"Lolli Dance", city:"LolliRadio · Rzym", genre:"Dance", tags:["pop","lolli"], url:"https://stream.lolliradio.net/lolli_dance.mp3", tape:"#7b2ff7", tape2:"#00b8d9", label:"#efe7ff", ink:"#2a0a5e", pattern:"pattern-diag"},
+        {id:"lolli-happy", name:"Lolli Happy", city:"LolliRadio · Rzym", genre:"Pop / happy", tags:["pop","lolli"], url:"https://stream.lolliradio.net/lolli_happy.mp3", tape:"#ffb400", tape2:"#ff6a1a", label:"#fff3d6", ink:"#4a2e00", pattern:"pattern-stripes"},
+        {id:"lolli-italia", name:"Lolli Italia", city:"LolliRadio · Rzym", genre:"Włoskie przeboje", tags:["pop","lolli"], url:"https://stream.lolliradio.net/lolli_italia.mp3", tape:"#2e9e5b", tape2:"#d90429", label:"#eaf6ec", ink:"#123d24", pattern:"pattern-duo"},
+        {id:"lolli-oldies", name:"Lolli Oldies", city:"LolliRadio · Rzym", genre:"Oldies", tags:["pop","lolli"], url:"https://stream.lolliradio.net/lolli_oldies.mp3", tape:"#c98a2d", tape2:"#5d3d12", label:"#f7ecd2", ink:"#3d2a0c", pattern:"pattern-checker"},
+        {id:"lolli-soft", name:"Lolli Soft", city:"LolliRadio · Rzym", genre:"Soft / romantyczne", tags:["pop","chill","lolli"], url:"https://stream.lolliradio.net/lolli_soft.mp3", tape:"#f7a8b8", tape2:"#b85c7a", label:"#fdf0f3", ink:"#571f30", pattern:"pattern-waves"},
+        {id:"lolli-adoro", name:"Adoro Classic", city:"LolliRadio · Rzym", genre:"Włoska klasyka", tags:["pop","klasyka","lolli"], url:"https://stream.lolliradio.net/deegay2.mp3", tape:"#8c6d1f", tape2:"#3d2a0c", label:"#f7ecd2", ink:"#3d2a0c", pattern:"pattern-duo"}
+      ];
+      var CHIPS = [
+        {id:"all", label:"Wszystkie"}, {id:"polskie", label:"Polskie"},
+        {id:"pop", label:"Pop"}, {id:"rock", label:"Rock"},
+        {id:"chill", label:"Chill"}, {id:"rozmowy", label:"Rozmowy"},
+        {id:"klasyka", label:"Klasyka i jazz"},
+        {id:"polskie-radio", label:"Polskie Radio"}, {id:"antyradio", label:"Antyradio"}, {id:"paradise", label:"Radio Paradise"},
+        {id:"lolli", label:"LolliRadio"}
+      ];
+
+      var $ = function(id){ return document.getElementById(id); };
+      /* dane z katalogu Radio Browser są zewnętrzne — zawsze escapujemy */
+      function esc(t){
+        return String(t == null ? "" : t)
+          .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+      }
+      var audio = $("audio");
+      var state = {
+        idx: 0, mode: "stop", /* stop | loading | playing | paused */
+        favorites: [], chip: "all", query: "",
+        errorStreak: 0, loadToken: 0, loadTimer: null, elapsed: 0, tickTimer: null,
+        wantPlaying: false, /* true tylko, gdy użytkownik chce słuchać */
+        externalPauses: 0, playingSince: 0, resumeTimer: null, triedAlt: false
+      };
+
+      /* ---------- zapis lokalny ---------- */
+      function loadLocal(){
+        try{
+          /* kasety znalezione w wyszukiwarce globalnej — wracają do kolekcji */
+          var custom = JSON.parse(localStorage.getItem("kasetowe-custom") || "[]");
+          if (Array.isArray(custom)) custom.forEach(function(s){
+            if (s && s.id && s.name && typeof s.url === "string" &&
+                (s.url.indexOf("https://") === 0 || s.url.indexOf("http://") === 0) &&
+                !STATIONS.some(function(x){ return x.id === s.id; })){
+              s.custom = true;
+              if (!Array.isArray(s.tags)) s.tags = ["globalne"];
+              STATIONS.push(s);
+            }
+          });
+          var fav = JSON.parse(localStorage.getItem("kasetowe-favorites") || "[]");
+          if (Array.isArray(fav)) state.favorites = fav.filter(function(id){
+            return STATIONS.some(function(s){ return s.id === id; });
+          });
+          var last = localStorage.getItem("kasetowe-last");
+          var found = STATIONS.findIndex(function(s){ return s.id === last; });
+          if (found >= 0) state.idx = found;
+          var vol = parseInt(localStorage.getItem("kasetowe-volume"), 10);
+          if (!isNaN(vol)) $("volume").value = Math.min(100, Math.max(0, vol));
+        }catch(e){ /* tryb prywatny itp. */ }
+      }
+      function saveLocal(){
+        try{
+          localStorage.setItem("kasetowe-favorites", JSON.stringify(state.favorites));
+          localStorage.setItem("kasetowe-custom", JSON.stringify(
+            STATIONS.filter(function(s){ return s.custom; })));
+          localStorage.setItem("kasetowe-last", STATIONS[state.idx].id);
+          localStorage.setItem("kasetowe-volume", String($("volume").value));
+        }catch(e){}
+      }
+
+      /* ---------- szpulka SVG ---------- */
+      function reelSVG(){
+        var teeth = "";
+        for (var i = 0; i < 6; i++){
+          teeth += '<rect x="44" y="6" width="12" height="26" rx="4" fill="#d7dade" transform="rotate(' + (i * 60) + ' 50 50)"/>';
+        }
+        return '<svg viewBox="0 0 100 100" aria-hidden="true">' +
+          '<circle cx="50" cy="50" r="47" fill="#101112"/>' +
+          '<circle cx="50" cy="50" r="40" fill="#241a10"/>' + teeth +
+          '<circle cx="50" cy="50" r="15" fill="#d7dade"/>' +
+          '<circle cx="50" cy="50" r="6.5" fill="#101112"/></svg>';
+      }
+      document.querySelectorAll(".reel").forEach(function(el){ el.innerHTML = reelSVG(); });
+
+      /* ---------- toast / haptyka / klik ---------- */
+      var toastTimer = null;
+      function toast(msg){
+        var t = $("toast"); t.textContent = msg; t.classList.add("show");
+        $("srStatus").textContent = msg;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 3600);
+      }
+      function buzz(ms){ try{ if (navigator.vibrate) navigator.vibrate(ms || 12); }catch(e){} }
+      var clickCtx = null;
+      function mechClick(deep){
+        try{
+          if (!clickCtx) clickCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (clickCtx.state === "suspended") clickCtx.resume();
+          var t = clickCtx.currentTime;
+          var osc = clickCtx.createOscillator(), gain = clickCtx.createGain();
+          osc.type = "square"; osc.frequency.setValueAtTime(deep ? 140 : 220, t);
+          osc.frequency.exponentialRampToValueAtTime(60, t + 0.05);
+          gain.gain.setValueAtTime(0.12, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
+          osc.connect(gain); gain.connect(clickCtx.destination);
+          osc.start(t); osc.stop(t + 0.07);
+          /* zwolnij kontekst po kliku — trzymany AudioContext potrafi
+             na Androidzie zabierać fokus audio strumieniowi radia */
+          var ctx = clickCtx;
+          setTimeout(function(){
+            try{ if (ctx.state === "running") ctx.suspend(); }catch(e){}
+          }, 160);
+        }catch(e){}
+      }
+
+      /* ---------- ekrany ---------- */
+      function showScreen(name){
+        document.querySelectorAll(".screen").forEach(function(s){
+          s.classList.toggle("active", s.id === "screen-" + name);
+        });
+        document.querySelectorAll(".tabs button").forEach(function(b){
+          b.setAttribute("aria-selected", b.dataset.screen === name ? "true" : "false");
+        });
+        if (name === "discover") renderGlobalResults();
+        fitCassetteNames();
+        if (name === "shelf"){
+          /* po pokazaniu ekranu wyśrodkuj grającą kasetę (albo ostatnio
+             oglądaną) i odśwież zoom karuzeli */
+          requestAnimationFrame(centerShelfOnOpen);
+        }
+        window.scrollTo({top: 0, behavior: "smooth"});
+      }
+      document.querySelectorAll(".tabs button").forEach(function(b){
+        b.addEventListener("click", function(){ buzz(8); showScreen(b.dataset.screen); });
+      });
+
+      /* ---------- deck UI ---------- */
+      function station(){ return STATIONS[state.idx]; }
+      function isFav(id){ return state.favorites.indexOf(id) >= 0; }
+      function pad(n){ return (n < 10 ? "0" : "") + n; }
+      function fmtTime(sec){ return pad(Math.floor(sec / 60)) + ":" + pad(sec % 60); }
+
+      /* ---------- auto-fit nazwy na etykiecie kasety ----------
+         Krótkie nazwy zostają duże; dłuższe zmniejszają czcionkę krok po
+         kroku, aż zmieszczą się w maks. dwóch linijkach nad oknem szpulek
+         i nie wyjdą poza etykietę. */
+      function fitTapeName(){
+        var name = $("tapeName");
+        var win = document.querySelector(".tape-window");
+        if (!name || !win) return;
+        name.style.fontSize = "";
+        if (!name.clientWidth) return; /* deck ukryty — dopasujemy przy pokazaniu */
+        var avail = win.getBoundingClientRect().top -
+                    name.getBoundingClientRect().top - 3;
+        if (avail <= 0) return;
+        var size = parseFloat(getComputedStyle(name).fontSize);
+        while (size > 6.5){
+          var lines = Math.round(name.scrollHeight / (size * 1.02));
+          if (name.scrollHeight <= avail + 0.5 && lines <= 2 &&
+              name.scrollWidth <= name.clientWidth + 1) break;
+          size -= 0.5;
+          name.style.fontSize = size + "px";
+        }
+      }
+      /* mini-kasety w Odkrywaniu: nazwa w jednej linijce, bez ucinania */
+      function fitMiniNames(){
+        document.querySelectorAll(".mini-tape .m-name").forEach(function(el){
+          el.style.fontSize = "";
+          if (!el.clientWidth) return;
+          var size = parseFloat(getComputedStyle(el).fontSize);
+          while (size > 6.5 && el.scrollWidth > el.clientWidth + 1){
+            size -= 0.5;
+            el.style.fontSize = size + "px";
+          }
+        });
+      }
+      function fitCassetteNames(){ fitTapeName(); fitMiniNames(); }
+
+      function renderDeck(){
+        var s = station();
+        var label = $("cassetteLabel");
+        label.style.background = "linear-gradient(165deg,#242628,#121314 78%)";
+        label.style.color = "#f4f5f6";
+        label.style.setProperty("--tape", s.tape); label.style.setProperty("--tape2", s.tape2);
+        $("tapeName").textContent = s.name;
+        $("tapeMeta").textContent = s.genre.toUpperCase();
+        fitTapeName();
+        var stripe = $("tapeStripe");
+        stripe.className = "stripe " + s.pattern;
+        stripe.style.setProperty("--tape", s.tape); stripe.style.setProperty("--tape2", s.tape2);
+        $("lcdName").textContent = s.name;
+        $("lcdMeta").textContent = s.city + " / " + s.genre;
+        $("lcdCounter").textContent = pad(state.idx + 1) + " / " + pad(STATIONS.length);
+        var heart = $("deckHeart");
+        heart.setAttribute("aria-pressed", isFav(s.id) ? "true" : "false");
+        heart.setAttribute("aria-label", isFav(s.id)
+          ? "Usuń stację " + s.name + " z ulubionych"
+          : "Dodaj stację " + s.name + " do ulubionych");
+        $("favCount").textContent = String(state.favorites.length);
+        renderStatus();
+        updateMediaSession();
+      }
+      function renderStatus(){
+        var map = {stop:"■ STOP", loading:"ŁADOWANIE…", playing:"▶ GRA NA ŻYWO", paused:"❚❚ PAUZA"};
+        $("lcdStatus").textContent = map[state.mode] || "STOP";
+        document.body.classList.toggle("is-playing", state.mode === "playing");
+        var playing = state.mode === "playing" || state.mode === "loading";
+        $("playIco").textContent = playing ? "❚❚" : "▶";
+        $("playCap").textContent = playing ? "PAUZA" : "PLAY";
+        $("playPl").textContent = playing ? "pauza" : "graj";
+        $("btnPlay").setAttribute("aria-label", playing ? "Pauza" : "Graj: " + station().name);
+        $("lcdTimer").textContent = fmtTime(state.elapsed);
+      }
+      function setMode(mode){
+        state.mode = mode;
+        if (mode === "playing"){
+          if (!state.tickTimer) state.tickTimer = setInterval(function(){
+            state.elapsed++; $("lcdTimer").textContent = fmtTime(state.elapsed);
+          }, 1000);
+        } else {
+          clearInterval(state.tickTimer); state.tickTimer = null;
+        }
+        renderStatus(); renderGridPlaying(); renderShelfPlaying(); updateMediaSession();
+      }
+
+      /* ---------- odtwarzanie ---------- */
+      function clearLoadTimer(){ clearTimeout(state.loadTimer); state.loadTimer = null; }
+      /* ---------- strumienie HTTP i HLS (.m3u8) ----------
+         Część stacji (m.in. Polskie Radio) nadaje tylko po HTTP albo
+         jako HLS. HTTP zagra w APK AlberRadio (WebView dopuszcza mixed
+         content), ale na stronie HTTPS przeglądarka je zablokuje —
+         wtedy pokazujemy uczciwy komunikat zamiast cichej pauzy.
+         HLS: najpierw natywne wsparcie, potem hls.js z CDN ładowany
+         tylko, gdy jest potrzebny. */
+      function isHlsUrl(u){ return /\.m3u8(\?|$)/i.test(String(u || "")); }
+      function isHttpUrl(u){ return String(u || "").indexOf("http://") === 0; }
+      function httpBlockedHere(u){
+        return isHttpUrl(u) && window.location.protocol === "https:";
+      }
+      var hlsInstance = null;
+      var hlsJsPromise = null;
+      function destroyHls(){
+        if (hlsInstance){
+          try{ hlsInstance.destroy(); }catch(e){}
+          hlsInstance = null;
+        }
+      }
+      function loadHlsJs(){
+        if (window.Hls) return Promise.resolve(window.Hls);
+        if (hlsJsPromise) return hlsJsPromise;
+        hlsJsPromise = new Promise(function(resolve, reject){
+          var sc = document.createElement("script");
+          sc.src = "https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js";
+          sc.onload = function(){
+            if (window.Hls) resolve(window.Hls);
+            else { hlsJsPromise = null; reject(new Error("hls.js")); }
+          };
+          sc.onerror = function(){
+            hlsJsPromise = null;
+            reject(new Error("hls.js CDN"));
+          };
+          document.head.appendChild(sc);
+        });
+        return hlsJsPromise;
+      }
+      function playAudio(token){
+        var p = audio.play();
+        if (p && p.catch) p.catch(function(err){
+          if (token !== state.loadToken) return;
+          if (err && err.name === "NotAllowedError"){
+            state.wantPlaying = false;
+            setMode("stop");
+            toast("Stuknij PLAY, aby rozpocząć słuchanie");
+          } else if (err && err.name === "AbortError"){
+            if (state.wantPlaying) scheduleResume();
+          } else {
+            onStreamError();
+          }
+        });
+      }
+      function startStream(urlOverride){
+        var s = station();
+        var url = urlOverride || s.url;
+        var token = ++state.loadToken;
+        if (!urlOverride) state.triedAlt = false;
+        state.wantPlaying = true;
+        clearTimeout(state.resumeTimer); state.resumeTimer = null;
+        if (httpBlockedHere(url)){
+          /* zapasowy adres HTTPS/HLS, jeśli stacja go ma */
+          if (!urlOverride && s.altUrl && !httpBlockedHere(s.altUrl)){
+            state.triedAlt = true;
+            startStream(s.altUrl);
+            return;
+          }
+          state.wantPlaying = false;
+          destroyHls();
+          audio.pause(); audio.removeAttribute("src"); audio.load();
+          setMode("stop");
+          toast("Stacja „" + s.name + "” nadaje tylko po HTTP, więc przeglądarka blokuje ją na stronie HTTPS. W aplikacji AlberRadio zagra normalnie 📻");
+          return;
+        }
+        setMode("loading");
+        destroyHls();
+        audio.volume = $("volume").value / 100;
+        clearLoadTimer();
+        state.loadTimer = setTimeout(function(){
+          if (token === state.loadToken && state.mode === "loading") onStreamError();
+        }, 16000);
+        if (isHlsUrl(url) &&
+            !(audio.canPlayType && audio.canPlayType("application/vnd.apple.mpegurl"))){
+          audio.removeAttribute("src"); audio.load();
+          loadHlsJs().then(function(Hls){
+            if (token !== state.loadToken || !state.wantPlaying) return;
+            if (!Hls.isSupported()){ onStreamError(); return; }
+            destroyHls();
+            hlsInstance = new Hls({enableWorker: true});
+            hlsInstance.on(Hls.Events.ERROR, function(ev, data){
+              if (token !== state.loadToken) return;
+              if (data && data.fatal) onStreamError();
+            });
+            hlsInstance.on(Hls.Events.MANIFEST_PARSED, function(){
+              if (token === state.loadToken && state.wantPlaying) playAudio(token);
+            });
+            hlsInstance.loadSource(url);
+            hlsInstance.attachMedia(audio);
+          }).catch(function(){
+            if (token !== state.loadToken || !state.wantPlaying) return;
+            if (!state.triedAlt && s.altUrl && !httpBlockedHere(s.altUrl)){
+              state.triedAlt = true;
+              startStream(s.altUrl);
+              return;
+            }
+            state.wantPlaying = false;
+            clearLoadTimer();
+            setMode("stop");
+            toast("Nie udało się pobrać odtwarzacza HLS dla stacji „" + s.name + "”. Sprawdź internet i stuknij PLAY jeszcze raz.");
+          });
+          return;
+        }
+        audio.src = url;
+        playAudio(token);
+      }
+      /* Wznowienie tego samego strumienia bez resetowania src — reset przy
+         każdym zdarzeniu z zewnątrz powodował pętlę ładowanie → pauza. */
+      function resumeStream(){
+        if (!state.wantPlaying) return;
+        if (!audio.getAttribute("src") && !hlsInstance){ startStream(); return; }
+        setMode("loading");
+        var token = state.loadToken;
+        var p = audio.play();
+        if (p && p.catch) p.catch(function(err){
+          if (token !== state.loadToken || !state.wantPlaying) return;
+          if (err && err.name === "NotAllowedError"){
+            state.wantPlaying = false;
+            setMode("stop");
+            toast("Odtwarzanie zatrzymał system. Stuknij PLAY, aby grać dalej");
+          } else if (err && err.name !== "AbortError"){
+            startStream();
+          }
+        });
+      }
+      function scheduleResume(){
+        clearTimeout(state.resumeTimer);
+        var delay = 600 + state.externalPauses * 700;
+        state.resumeTimer = setTimeout(function(){
+          state.resumeTimer = null;
+          if (state.wantPlaying && audio.paused) resumeStream();
+        }, delay);
+      }
+      function stopStream(resetElapsed){
+        state.wantPlaying = false;
+        state.externalPauses = 0;
+        clearTimeout(state.resumeTimer); state.resumeTimer = null;
+        state.loadToken++;
+        clearLoadTimer();
+        destroyHls();
+        audio.pause();
+        audio.removeAttribute("src");
+        audio.load();
+        if (resetElapsed) state.elapsed = 0;
+        setMode("stop");
+      }
+      function onStreamError(){
+        if (!state.wantPlaying) return;
+        if (state.mode === "stop" || state.mode === "paused") return;
+        clearLoadTimer();
+        var cur = station();
+        if (!state.triedAlt && cur.altUrl && !httpBlockedHere(cur.altUrl)){
+          state.triedAlt = true;
+          toast("Stacja „" + cur.name + "” nie odpowiada na głównym adresie. Próbuję zapasowy…");
+          startStream(cur.altUrl);
+          return;
+        }
+        destroyHls();
+        state.errorStreak++;
+        var failed = station().name;
+        if (state.errorStreak >= 3){
+          stopStream(false);
+          toast("Nie udało się połączyć z kilkoma stacjami z rzędu. Sprawdź internet i stuknij PLAY jeszcze raz.");
+          state.errorStreak = 0;
+          return;
+        }
+        toast("Stacja „" + failed + "” nie odpowiada. Przełączam na następną kasetę…");
+        setTimeout(function(){
+          selectStation((state.idx + 1) % STATIONS.length, true, 1);
+        }, 1100);
+      }
+      audio.addEventListener("playing", function(){
+        clearLoadTimer(); state.errorStreak = 0;
+        state.playingSince = Date.now();
+        setMode("playing");
+      });
+      audio.addEventListener("waiting", function(){
+        if (state.wantPlaying && state.mode === "playing") setMode("loading");
+      });
+      audio.addEventListener("error", function(){
+        if (hlsInstance) return;
+        if (audio.getAttribute("src")) onStreamError();
+      });
+      /* Pauza, której strona sama nie wywołała (system, WebView APK,
+         utrata fokusu audio): NIE pokazujemy PAUZY, tylko wznawiamy
+         strumień. Prawdziwa pauza użytkownika (klawisz, powiadomienie,
+         słuchawki przez Media Session) najpierw gasi wantPlaying,
+         więc tu nie wpada. Po kilku nieudanych próbach uczciwie
+         zatrzymujemy z komunikatem zamiast zapętlać wznowienia. */
+      audio.addEventListener("pause", function(){
+        if (!state.wantPlaying) return;
+        if (state.mode !== "playing" && state.mode !== "loading") return;
+        if (Date.now() - state.playingSince > 8000) state.externalPauses = 0;
+        state.externalPauses++;
+        if (state.externalPauses > 3){
+          state.wantPlaying = false;
+          state.externalPauses = 0;
+          clearLoadTimer();
+          setMode("stop");
+          toast("System zatrzymał odtwarzanie. Stuknij PLAY, aby grać dalej");
+          return;
+        }
+        setMode("loading");
+        scheduleResume();
+      });
+      audio.addEventListener("ended", function(){
+        if (state.wantPlaying &&
+            (state.mode === "playing" || state.mode === "loading")) onStreamError();
+      });
+
+      function seekFx(dir){
+        document.body.classList.add("is-seeking");
+        document.body.classList.toggle("seek-back", dir < 0);
+        setTimeout(function(){
+          document.body.classList.remove("is-seeking", "seek-back");
+        }, 650);
+      }
+      function selectStation(i, autoplay, dir){
+        state.idx = ((i % STATIONS.length) + STATIONS.length) % STATIONS.length;
+        state.elapsed = 0;
+        renderDeck(); saveLocal();
+        if (dir) seekFx(dir);
+        if (autoplay) startStream();
+        else if (state.mode !== "stop"){ stopStream(true); }
+        renderGridPlaying();
+      }
+      function userPause(){
+        state.wantPlaying = false;
+        state.externalPauses = 0;
+        clearTimeout(state.resumeTimer); state.resumeTimer = null;
+        state.loadToken++; clearLoadTimer();
+        audio.pause(); setMode("paused");
+      }
+      function togglePlay(){
+        mechClick(false); buzz(14);
+        if (state.mode === "playing" || state.mode === "loading"){
+          userPause();
+        } else {
+          state.errorStreak = 0;
+          state.externalPauses = 0;
+          startStream();
+        }
+      }
+
+      $("btnPlay").addEventListener("click", togglePlay);
+      $("cassette").addEventListener("click", togglePlay);
+      $("btnStop").addEventListener("click", function(){
+        mechClick(true); buzz(16); stopStream(true);
+        toast("Stop. Kaseta „" + station().name + "” czeka w decku.");
+      });
+      $("btnRew").addEventListener("click", function(){
+        mechClick(false); buzz(12);
+        var wasActive = state.mode === "playing" || state.mode === "loading";
+        selectStation(state.idx - 1, wasActive, -1);
+      });
+      $("btnFf").addEventListener("click", function(){
+        mechClick(false); buzz(12);
+        var wasActive = state.mode === "playing" || state.mode === "loading";
+        selectStation(state.idx + 1, wasActive, 1);
+      });
+      $("btnEject").addEventListener("click", function(){
+        mechClick(true); buzz(20);
+        var c = $("cassette"); c.classList.add("ejecting");
+        setTimeout(function(){
+          c.classList.remove("ejecting");
+          showScreen(state.favorites.length ? "shelf" : "discover");
+        }, 380);
+      });
+      $("volume").addEventListener("input", function(){
+        audio.volume = $("volume").value / 100; saveLocal();
+      });
+
+      /* ---------- ulubione ---------- */
+      function toggleFavorite(id){
+        var s = STATIONS.find(function(x){ return x.id === id; });
+        if (isFav(id)){
+          state.favorites = state.favorites.filter(function(f){ return f !== id; });
+          toast("Zdjęto kasetę „" + s.name + "” z półki.");
+        } else {
+          state.favorites.push(id);
+          toast("Kaseta „" + s.name + "” trafiła na Twoją półkę");
+        }
+        buzz(14); saveLocal(); renderDeck(); renderGrid(); renderShelf();
+      }
+      $("deckHeart").addEventListener("click", function(){ toggleFavorite(station().id); });
+
+      /* ---------- odkrywanie ---------- */
+      function renderChips(){
+        $("chips").innerHTML = CHIPS.map(function(c){
+          return '<button type="button" class="chip" data-chip="' + c.id + '" aria-pressed="' +
+            (state.chip === c.id) + '">' + c.label + "</button>";
+        }).join("");
+        $("chips").querySelectorAll(".chip").forEach(function(b){
+          b.addEventListener("click", function(){
+            state.chip = b.dataset.chip; buzz(8); renderChips(); renderGrid();
+          });
+        });
+      }
+      function normText(t){
+        return String(t || "").toLowerCase()
+          .replace(/ą/g,"a").replace(/ć/g,"c").replace(/ę/g,"e")
+          .replace(/ł/g,"l").replace(/ń/g,"n").replace(/ó/g,"o")
+          .replace(/ś/g,"s").replace(/ź/g,"z").replace(/ż/g,"z")
+          .replace(/[^a-z0-9]+/g," ").trim();
+      }
+      function filteredStations(){
+        var q = normText(state.query);
+        return STATIONS.map(function(s, i){ return {s: s, i: i}; }).filter(function(x){
+          if (state.chip !== "all" && x.s.tags.indexOf(state.chip) < 0) return false;
+          if (!q) return true;
+          var hay = normText(x.s.name + " " + x.s.city + " " + x.s.genre + " " + (x.s.aka || ""));
+          return hay.indexOf(q) >= 0 ||
+            q.split(" ").every(function(w){ return hay.indexOf(w) >= 0; });
+        });
+      }
+      function streamBadge(s){
+        if (isHlsUrl(s.url)) return '<span class="stream-badge">HLS</span>';
+        if (isHttpUrl(s.url))
+          return '<span class="stream-badge http">HTTP · w przeglądarce może nie grać</span>';
+        return "";
+      }
+      function miniTape(s){
+        return '<span class="mini-tape" aria-hidden="true">' +
+          '<span class="m-label">' +
+            '<span class="m-name">' + esc(s.name) + "</span>" +
+            '<span class="m-window"><span class="m-reel">' + reelSVG() + '</span><span class="m-reel">' + reelSVG() + "</span></span>" +
+            '<span class="m-stripe ' + s.pattern + '" style="--tape:' + s.tape + ";--tape2:" + s.tape2 + '"></span>' +
+          "</span></span>";
+      }
+      function renderGrid(){
+        var list = filteredStations();
+        $("discoverEmpty").hidden = list.length > 0;
+        $("stationGrid").innerHTML = list.map(function(x){
+          var s = x.s;
+          return '<div class="station-card' + (x.i === state.idx ? " current" : "") +
+            (x.i === state.idx && state.mode === "playing" ? " playing-now" : "") +
+            '" data-idx="' + x.i + '" role="button" tabindex="0" aria-label="Graj stację ' + esc(s.name) + '">' +
+            (x.i === state.idx && state.mode === "playing" ? '<span class="now-badge">● GRA</span>' : "") +
+            miniTape(s) +
+            '<span class="card-row"><span class="card-text">' +
+              '<span class="card-name">' + esc(s.name) + "</span>" +
+              '<span class="card-meta" style="display:block">' + esc(s.genre) + " · " + esc(s.city) + "</span>" +
+              streamBadge(s) +
+            "</span>" +
+            '<button type="button" class="card-heart" data-fav="' + esc(s.id) + '" aria-pressed="' + isFav(s.id) +
+              '" aria-label="' + (isFav(s.id) ? "Usuń z ulubionych: " : "Dodaj do ulubionych: ") + esc(s.name) + '">♥</button>' +
+            "</span></div>";
+        }).join("");
+        $("stationGrid").querySelectorAll(".station-card").forEach(function(card){
+          function open(){
+            mechClick(false); buzz(14);
+            selectStation(parseInt(card.dataset.idx, 10), true, 1);
+            showScreen("deck");
+          }
+          card.addEventListener("click", open);
+          card.addEventListener("keydown", function(e){
+            if (e.key === "Enter" || e.key === " "){ e.preventDefault(); e.stopPropagation(); open(); }
+          });
+        });
+        $("stationGrid").querySelectorAll(".card-heart").forEach(function(h){
+          h.addEventListener("click", function(e){
+            e.stopPropagation(); toggleFavorite(h.dataset.fav);
+          });
+        });
+        fitMiniNames();
+      }
+      function renderGridPlaying(){
+        document.querySelectorAll(".station-card").forEach(function(card){
+          var i = parseInt(card.dataset.idx, 10);
+          card.classList.toggle("current", i === state.idx);
+          card.classList.toggle("playing-now", i === state.idx && state.mode === "playing");
+          var badge = card.querySelector(".now-badge");
+          if (i === state.idx && state.mode === "playing" && !badge){
+            badge = document.createElement("span");
+            badge.className = "now-badge"; badge.textContent = "● GRA";
+            card.appendChild(badge);
+          } else if (badge && !(i === state.idx && state.mode === "playing")){
+            badge.remove();
+          }
+        });
+      }
+      $("search").addEventListener("input", function(){
+        state.query = $("search").value; renderGrid();
+      });
+      $("clearFilters").addEventListener("click", function(){
+        state.query = ""; $("search").value = ""; state.chip = "all";
+        renderChips(); renderGrid();
+      });
+
+      /* ---------- wyszukiwarka globalna (Radio Browser) ---------- */
+      var RB_SERVERS = [
+        "https://de1.api.radio-browser.info",
+        "https://de2.api.radio-browser.info",
+        "https://nl1.api.radio-browser.info",
+        "https://at1.api.radio-browser.info"
+      ];
+      var RB_PALETTES = [
+        {tape:"#ff6a1a", tape2:"#e8321e", label:"#f7ecd2", ink:"#221a10", pattern:"pattern-stripes"},
+        {tape:"#1b6fd1", tape2:"#0d3f7d", label:"#eaf3ff", ink:"#0d2c52", pattern:"pattern-diag"},
+        {tape:"#0e9594", tape2:"#075e5d", label:"#e6f6f0", ink:"#063d3c", pattern:"pattern-waves"},
+        {tape:"#e83e9b", tape2:"#7b2ff7", label:"#fdeaf5", ink:"#4a1040", pattern:"pattern-dots"},
+        {tape:"#b8862b", tape2:"#5d3d12", label:"#f5ead2", ink:"#3d2a0c", pattern:"pattern-duo"},
+        {tape:"#2e9e5b", tape2:"#14532d", label:"#eaf6ec", ink:"#123d24", pattern:"pattern-waves"},
+        {tape:"#7d3c98", tape2:"#2a0a3d", label:"#f3eafd", ink:"#2a0a3d", pattern:"pattern-checker"},
+        {tape:"#e07a2f", tape2:"#5e2a0a", label:"#fdeedd", ink:"#4a2208", pattern:"pattern-diag"}
+      ];
+      var COUNTRY_PL = {
+        "Poland":"Polska", "The United States Of America":"USA",
+        "United Kingdom Of Great Britain And Northern Ireland":"Wielka Brytania",
+        "Germany":"Niemcy", "France":"Francja", "Spain":"Hiszpania",
+        "Italy":"Włochy", "Netherlands":"Holandia", "Czechia":"Czechy",
+        "Ukraine":"Ukraina", "Canada":"Kanada", "Australia":"Australia",
+        "Brazil":"Brazylia", "Japan":"Japonia", "Austria":"Austria",
+        "Switzerland":"Szwajcaria", "Belgium":"Belgia", "Sweden":"Szwecja",
+        "Norway":"Norwegia", "Denmark":"Dania", "Finland":"Finlandia",
+        "Portugal":"Portugalia", "Greece":"Grecja", "Turkey":"Turcja",
+        "Ireland":"Irlandia", "Hungary":"Węgry", "Slovakia":"Słowacja",
+        "Lithuania":"Litwa", "Latvia":"Łotwa", "Estonia":"Estonia",
+        "Croatia":"Chorwacja", "Romania":"Rumunia", "Bulgaria":"Bułgaria",
+        "Serbia":"Serbia", "Argentina":"Argentyna", "Mexico":"Meksyk",
+        "India":"Indie", "China":"Chiny", "South Korea":"Korea Południowa"
+      };
+      var QUERY_COUNTRY = {
+        "polska":"Poland", "niemcy":"Germany", "francja":"France",
+        "hiszpania":"Spain", "włochy":"Italy", "wlochy":"Italy",
+        "holandia":"Netherlands", "czechy":"Czechia", "ukraina":"Ukraine",
+        "kanada":"Canada", "brazylia":"Brazil", "japonia":"Japan",
+        "szwajcaria":"Switzerland", "belgia":"Belgium", "szwecja":"Sweden",
+        "norwegia":"Norway", "dania":"Denmark", "finlandia":"Finland",
+        "portugalia":"Portugal", "grecja":"Greece", "turcja":"Turkey",
+        "irlandia":"Ireland", "węgry":"Hungary", "słowacja":"Slovakia",
+        "litwa":"Lithuania", "łotwa":"Latvia", "chorwacja":"Croatia",
+        "rumunia":"Romania", "bułgaria":"Bulgaria", "argentyna":"Argentina",
+        "meksyk":"Mexico", "indie":"India", "chiny":"China",
+        "usa":"The United States Of America",
+        "stany zjednoczone":"The United States Of America",
+        "wielka brytania":"United Kingdom Of Great Britain And Northern Ireland",
+        "anglia":"United Kingdom Of Great Britain And Northern Ireland"
+      };
+      var globalResults = [];
+      var globalToken = 0;
+      var globalDebounce = null;
+
+      function titleCase(t){
+        t = String(t || "").trim();
+        return t ? t.charAt(0).toUpperCase() + t.slice(1) : t;
+      }
+      function rbStation(raw){
+        var name = String(raw.name || "").replace(/\s+/g, " ").trim();
+        if (!name || !raw.stationuuid) return null;
+        var hash = 0, id = "rb-" + raw.stationuuid;
+        for (var i = 0; i < id.length; i++) hash = (hash * 31 + id.charCodeAt(i)) >>> 0;
+        var pal = RB_PALETTES[hash % RB_PALETTES.length];
+        var tags = String(raw.tags || "").split(",")
+          .map(function(t){ return t.trim(); }).filter(Boolean);
+        var country = COUNTRY_PL[raw.country] || raw.country || "";
+        var place = [raw.state, country].filter(Boolean).join(", ");
+        var language = titleCase(String(raw.language || "").split(",")[0]);
+        return {
+          id: id, name: name,
+          city: place || "Radio internetowe",
+          genre: (titleCase(tags[0]) || "Radio internetowe").slice(0, 26),
+          tags: ["globalne"], url: raw.url_resolved, custom: true,
+          tape: pal.tape, tape2: pal.tape2, label: pal.label,
+          ink: pal.ink, pattern: pal.pattern,
+          country: country, language: language,
+          tagsText: tags.slice(0, 3).join(", "),
+          bitrate: raw.bitrate || 0, clicks: raw.clickcount || 0, hls: !!raw.hls
+        };
+      }
+      function fetchJson(url){
+        var ctrl = ("AbortController" in window) ? new AbortController() : null;
+        var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, 9000) : null;
+        return fetch(url, ctrl ? {signal: ctrl.signal} : undefined)
+          .then(function(r){
+            if (timer) clearTimeout(timer);
+            if (!r.ok) throw new Error("HTTP " + r.status);
+            return r.json();
+          })
+          .catch(function(e){ if (timer) clearTimeout(timer); throw e; });
+      }
+      function searchServer(server, q){
+        var countryQ = QUERY_COUNTRY[q.toLowerCase()] || q;
+        var queries = [
+          {name: q}, {tag: q}, {country: countryQ}, {state: q}
+        ];
+        var jobs = queries.map(function(params){
+          var p = new URLSearchParams(params);
+          p.set("limit", "30"); p.set("order", "clickcount");
+          p.set("reverse", "true"); p.set("hidebroken", "true");
+          return fetchJson(server + "/json/stations/search?" + p.toString());
+        });
+        return Promise.allSettled(jobs).then(function(settled){
+          var ok = settled.filter(function(s){ return s.status === "fulfilled"; });
+          if (!ok.length) throw new Error("serwer niedostępny");
+          var byUuid = {};
+          ok.forEach(function(s){
+            (Array.isArray(s.value) ? s.value : []).forEach(function(raw){
+              if (raw && raw.stationuuid) byUuid[raw.stationuuid] = raw;
+            });
+          });
+          return Object.keys(byUuid).map(function(k){ return byUuid[k]; });
+        });
+      }
+      function setGlobalStatus(html){
+        var el = $("globalStatus");
+        if (!html){ el.hidden = true; el.innerHTML = ""; return; }
+        el.innerHTML = html; el.hidden = false;
+      }
+      function renderGlobalResults(){
+        var grid = $("globalGrid");
+        grid.hidden = globalResults.length === 0;
+        grid.innerHTML = globalResults.map(function(r, i){
+          var idx = STATIONS.findIndex(function(s){ return s.id === r.id; });
+          var isCurrent = idx >= 0 && idx === state.idx;
+          var meta1 = [r.country, r.language].filter(Boolean).join(" · ");
+          var meta2 = [r.tagsText, r.bitrate ? r.bitrate + " kbps" : ""]
+            .filter(Boolean).join(" · ");
+          return '<div class="station-card' + (isCurrent ? " current" : "") +
+            (isCurrent && state.mode === "playing" ? " playing-now" : "") +
+            '" data-global="' + i + '" role="button" tabindex="0" aria-label="Graj stację ' + esc(r.name) + '">' +
+            (isCurrent && state.mode === "playing" ? '<span class="now-badge">● GRA</span>' : "") +
+            miniTape(r) +
+            '<span class="card-row"><span class="card-text">' +
+              '<span class="card-name">' + esc(r.name) + "</span>" +
+              '<span class="card-meta" style="display:block">' + esc(meta1) +
+                (meta2 ? "<br>" + esc(meta2) : "") + "</span>" +
+              streamBadge(r) +
+            "</span>" +
+            '<button type="button" class="card-heart" data-global-fav="' + i + '" aria-pressed="' + isFav(r.id) +
+              '" aria-label="' + (isFav(r.id) ? "Usuń z ulubionych: " : "Dodaj do ulubionych: ") + esc(r.name) + '">♥</button>' +
+            "</span></div>";
+        }).join("");
+        grid.querySelectorAll(".station-card").forEach(function(card){
+          function open(){
+            var r = globalResults[parseInt(card.dataset.global, 10)];
+            mechClick(false); buzz(14);
+            selectStation(ensureStation(r), true, 1);
+            showScreen("deck");
+          }
+          card.addEventListener("click", open);
+          card.addEventListener("keydown", function(e){
+            if (e.key === "Enter" || e.key === " "){ e.preventDefault(); e.stopPropagation(); open(); }
+          });
+        });
+        grid.querySelectorAll(".card-heart").forEach(function(h){
+          h.addEventListener("click", function(e){
+            e.stopPropagation();
+            var r = globalResults[parseInt(h.dataset.globalFav, 10)];
+            ensureStation(r);
+            toggleFavorite(r.id);
+            renderGlobalResults();
+          });
+        });
+        fitMiniNames();
+      }
+      /* znaleziona kaseta trafia do kolekcji na stałe (localStorage) */
+      function ensureStation(r){
+        var idx = STATIONS.findIndex(function(s){ return s.id === r.id; });
+        if (idx >= 0) return idx;
+        STATIONS.push(r);
+        saveLocal(); renderGrid();
+        return STATIONS.length - 1;
+      }
+      /* Aliasy Polskiego Radia: w katalogu stacje nazywają się
+         „Polskie Radio Jedynka / Program 2 / Trójka / Czwórka”, więc
+         zapytanie „Polskie Radio 1” samo ich nie znajduje. Rozpoznajemy
+         takie zapytania, szukamy w katalogu pod właściwą nazwą i stawiamy
+         wbudowane kasety na górze wyników. */
+      var PR_ALIASES = [
+        {id:"pr-jedynka", term:"Polskie Radio Jedynka", keys:["polskie radio 1","radio 1 polskie","pr1","jedynka","program 1","program pierwszy"]},
+        {id:"pr-dwojka", term:"Polskie Radio Dwójka", keys:["polskie radio 2","radio 2 polskie","pr2","dwojka","program 2","program drugi"]},
+        {id:"pr-trojka", term:"Polskie Radio Trójka", keys:["polskie radio 3","radio 3 polskie","pr3","trojka","program 3","program trzeci"]},
+        {id:"pr-czworka", term:"Polskie Radio Czwórka", keys:["polskie radio 4","radio 4 polskie","pr4","czworka","program 4","program czwarty"]},
+        {id:"pr-24", term:"Polskie Radio 24", keys:["polskie radio 24","pr24"]},
+        {id:"pr-chopin", term:"Radio Chopin", keys:["radio chopin","chopin"]},
+        {id:"pr-dzieciom", term:"Radio Dzieciom", keys:["radio dzieciom","dzieciom"]},
+        {id:"pr-kierowcow", term:"Radio Kierowców", keys:["radio kierowcow","kierowcow"]}
+      ];
+      function prAliasMatch(q){
+        var nq = normText(q);
+        if (nq === "polskie radio" || nq === "radio polskie" || nq === "pr"){
+          return {stations: PR_ALIASES.map(function(a){ return a.id; }), term: "Polskie Radio"};
+        }
+        for (var i = 0; i < PR_ALIASES.length; i++){
+          if (PR_ALIASES[i].keys.indexOf(nq) >= 0)
+            return {stations: [PR_ALIASES[i].id], term: PR_ALIASES[i].term};
+        }
+        return null;
+      }
+      function builtinResult(id){
+        var s = STATIONS.find(function(x){ return x.id === id; });
+        if (!s) return null;
+        return {
+          id: s.id, name: s.name, city: s.city, genre: s.genre,
+          tags: s.tags, url: s.url, altUrl: s.altUrl,
+          tape: s.tape, tape2: s.tape2, label: s.label, ink: s.ink,
+          pattern: s.pattern, country: "Polska", language: "Polish",
+          tagsText: s.genre, bitrate: 0, clicks: 999999
+        };
+      }
+      function searchGlobal(q){
+        q = q.trim();
+        if (q.length < 2) return;
+        var token = ++globalToken;
+        var alias = prAliasMatch(q);
+        var searchTerm = alias ? alias.term : q;
+        var btn = $("globalBtn");
+        btn.disabled = true; btn.textContent = "Szukam…";
+        setGlobalStatus("Szukam stacji „" + esc(q) + "” na całym świecie…");
+        var chain = Promise.reject(new Error("start"));
+        RB_SERVERS.forEach(function(server){
+          chain = chain.catch(function(){ return searchServer(server, searchTerm); });
+        });
+        chain.then(function(rawList){
+          if (token !== globalToken) return;
+          btn.disabled = false; btn.textContent = "Szukaj";
+          var kept = rawList.filter(function(raw){
+            var u = String(raw.url_resolved || "");
+            return (u.indexOf("https://") === 0 || u.indexOf("http://") === 0) &&
+                   String(raw.name || "").trim();
+          });
+          var skipped = rawList.length - kept.length;
+          var found = kept.map(rbStation).filter(Boolean)
+            .sort(function(a, b){ return b.clicks - a.clicks; });
+          if (alias){
+            var builtins = alias.stations.map(builtinResult).filter(Boolean);
+            var builtinNames = builtins.map(function(b){ return normText(b.name); });
+            var builtinUrls = builtins.map(function(b){ return b.url; });
+            found = found.filter(function(r){
+              return builtinUrls.indexOf(r.url) < 0 &&
+                builtinNames.indexOf(normText(r.name)) < 0;
+            });
+            found = builtins.concat(found);
+          }
+          globalResults = found.slice(0, 30);
+          renderGlobalResults();
+          var skippedNote = skipped > 0
+            ? '<span class="skipped">Pominięto ' + skipped +
+              " stacji bez działającego adresu streamu. Stacje oznaczone HTTP grają w aplikacji AlberRadio; na stronie HTTPS przeglądarka może je blokować. HLS gra przez odtwarzacz HLS.</span>"
+            : (globalResults.some(function(r){ return isHttpUrl(r.url); })
+              ? '<span class="skipped">Stacje oznaczone HTTP grają w aplikacji AlberRadio; na stronie HTTPS przeglądarka może je blokować.</span>'
+              : "");
+          if (!globalResults.length){
+            setGlobalStatus("Nie znaleziono stacji dla „" + esc(q) +
+              "”. Spróbuj innej nazwy, miasta, kraju albo gatunku, np. jazz, rock, Warszawa." +
+              skippedNote);
+          } else {
+            setGlobalStatus("Znaleziono " + globalResults.length +
+              " stacji dla „" + esc(q) +
+              "”. Stuknij kasetę, aby grać; serce zapisuje ją na Półce." +
+              skippedNote);
+          }
+        }).catch(function(){
+          if (token !== globalToken) return;
+          btn.disabled = false; btn.textContent = "Szukaj";
+          if (alias){
+            globalResults = alias.stations.map(builtinResult).filter(Boolean);
+            renderGlobalResults();
+            setGlobalStatus("Katalog Radio Browser jest chwilowo niedostępny, ale kasety Polskiego Radia masz już w kolekcji — stuknij, aby grać.");
+            return;
+          }
+          globalResults = []; renderGlobalResults();
+          setGlobalStatus("Nie udało się połączyć z katalogiem Radio Browser. " +
+            "Sprawdź internet i stuknij Szukaj, aby ponowić.");
+        });
+      }
+      $("globalForm").addEventListener("submit", function(e){
+        e.preventDefault();
+        clearTimeout(globalDebounce);
+        searchGlobal($("globalSearch").value);
+      });
+      $("globalSearch").addEventListener("input", function(){
+        var q = $("globalSearch").value;
+        clearTimeout(globalDebounce);
+        if (q.trim().length < 2){
+          globalToken++;
+          globalResults = []; renderGlobalResults(); setGlobalStatus("");
+          $("globalBtn").disabled = false; $("globalBtn").textContent = "Szukaj";
+          return;
+        }
+        globalDebounce = setTimeout(function(){ searchGlobal(q); }, 650);
+      });
+
+      /* ---------- półka: kasety grzbietami na drewnianej półce ----------
+         Wąskie pionowe grzbiety obok siebie w jednym rzędzie, nazwa stacji
+         pisana pionowo na grzbiecie. Przesuwanie palcem przewija rząd
+         (scroll-snap), a grzbiet na środku płynnie wysuwa się z półki
+         i powiększa — skala zależy od odległości od środka, aktualizowana
+         w requestAnimationFrame podczas scrolla. */
+      var shelfCenterId = null;
+      var shelfBubbleKey = null;
+      var carouselRaf = null;
+      var carouselDragMoved = false;
+      var reduceMotion = window.matchMedia &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      function shelfFavIndexes(){
+        return state.favorites
+          .map(function(id){ return STATIONS.findIndex(function(s){ return s.id === id; }); })
+          .filter(function(i){ return i >= 0; });
+      }
+      /* rozmiar czcionki na grzbiecie dopasowany do długości nazwy */
+      function spineFontSize(name){
+        var n = name.length;
+        if (n <= 8) return 15;
+        if (n <= 11) return 13.5;
+        if (n <= 14) return 12;
+        if (n <= 18) return 10.5;
+        if (n <= 23) return 9.5;
+        if (n <= 30) return 8.5;
+        return 8;
+      }
+      function renderShelf(){
+        var favs = shelfFavIndexes();
+        var shelf = $("shelf");
+        var prevScroll = shelf.scrollLeft;
+        $("shelfEmpty").hidden = favs.length > 0;
+        $("shelfWrap").hidden = favs.length === 0;
+        shelf.innerHTML = favs.map(function(i){
+          var s = STATIONS[i];
+          var isCurrent = i === state.idx;
+          var isPlaying = isCurrent && state.mode === "playing";
+          return '<div class="spine-item' + (isCurrent ? " current" : "") +
+            '" data-idx="' + i + '" role="button" tabindex="0" aria-label="Graj ulubioną stację ' + esc(s.name) + '">' +
+            (isPlaying ? '<span class="spine-badge">● GRA</span>' : "") +
+            '<div class="spine">' +
+            '<span class="sp-band ' + esc(s.pattern) + '" style="--tape:' + esc(s.tape) + ';--tape2:' + esc(s.tape2) + '" aria-hidden="true"></span>' +
+            '<span class="sp-logo" aria-hidden="true"><i style="background:#8b9096"></i><i style="background:#d7dade"></i><i style="background:#ff5a00"></i></span>' +
+            '<span class="sp-name-wrap"><span class="sp-name" style="font-size:' + spineFontSize(s.name) + 'px">' + esc(s.name) + "</span></span>" +
+            '<span class="sp-genre" aria-hidden="true">' + esc(s.genre.split(" / ")[0]) + "</span>" +
+            '<span class="sp-90" aria-hidden="true">90 <span>A</span></span>' +
+            '<span class="sp-band bottom ' + esc(s.pattern) + '" style="--tape:' + esc(s.tape) + ';--tape2:' + esc(s.tape2) + '" aria-hidden="true"></span>' +
+            "</div>" +
+            '<button type="button" class="spine-remove" data-remove="' + esc(s.id) +
+              '" aria-label="Zdejmij kasetę ' + esc(s.name) + ' z półki" title="Zdejmij z półki">×</button>' +
+            "</div>";
+        }).join("");
+        shelf.querySelectorAll(".spine-item").forEach(function(item){
+          function open(){
+            if (carouselDragMoved) return;
+            mechClick(false); buzz(14);
+            selectStation(parseInt(item.dataset.idx, 10), true, 1);
+            showScreen("deck");
+          }
+          item.addEventListener("click", open);
+          item.addEventListener("keydown", function(e){
+            if (e.key === "Enter" || e.key === " "){ e.preventDefault(); e.stopPropagation(); open(); }
+          });
+          item.addEventListener("focus", function(){
+            centerShelfItem(item, true);
+          });
+        });
+        shelf.querySelectorAll(".spine-remove").forEach(function(btn){
+          btn.addEventListener("click", function(e){
+            e.stopPropagation();
+            toggleFavorite(btn.dataset.remove);
+          });
+        });
+        /* zachowaj pozycję przewinięcia po przebudowie (np. po zdjęciu kasety) */
+        shelf.scrollLeft = prevScroll;
+        updateCarousel();
+      }
+      function renderShelfPlaying(){
+        document.querySelectorAll(".spine-item").forEach(function(item){
+          var i = parseInt(item.dataset.idx, 10);
+          var isPlaying = i === state.idx && state.mode === "playing";
+          item.classList.toggle("current", i === state.idx);
+          var badge = item.querySelector(".spine-badge");
+          if (isPlaying && !badge){
+            badge = document.createElement("span");
+            badge.className = "spine-badge"; badge.textContent = "● GRA";
+            item.appendChild(badge);
+          } else if (badge && !isPlaying){
+            badge.remove();
+          }
+        });
+        updateCarousel();
+      }
+      function updateCarousel(){
+        var shelf = $("shelf");
+        var items = shelf.querySelectorAll(".spine-item");
+        if (!items.length || !shelf.clientWidth) return;
+        var center = shelf.scrollLeft + shelf.clientWidth / 2;
+        var spacing = items[0].offsetWidth + 4; /* szerokość grzbietu + gap */
+        var nearest = null, nearestDist = Infinity;
+        items.forEach(function(item, n){
+          var itemCenter = item.offsetLeft + item.offsetWidth / 2;
+          var d = (itemCenter - center) / spacing; /* 0 = środek, ±1 = sąsiad */
+          var ad = Math.min(Math.abs(d), 2.5);
+          var t = Math.max(0, 1 - ad); /* 1 na środku, 0 od sąsiada dalej */
+          var eased = t * t * (3 - 2 * t);
+          var isPlaying = parseInt(item.dataset.idx, 10) === state.idx &&
+            state.mode === "playing";
+          /* wszystkie grzbiety równe i małe (skala 1); dopiero środkowy
+             rośnie przy przesuwaniu do ok. 1,68x i wysuwa się do przodu */
+          var scale = reduceMotion ? 1 + 0.08 * eased : 1 + 0.68 * eased;
+          var lift = reduceMotion ? 0 : -(5 * eased) - (isPlaying ? 3 : 0);
+          var spine = item.querySelector(".spine");
+          spine.style.transform =
+            "translateY(" + lift.toFixed(1) + "px) scale(" + scale.toFixed(3) + ")";
+          spine.style.opacity = (0.96 + 0.04 * eased).toFixed(3);
+          spine.style.filter = "brightness(" + (0.94 + 0.06 * eased).toFixed(3) + ")";
+          item.style.zIndex = String(20 - Math.round(ad * 4));
+          if (Math.abs(d) < nearestDist){ nearestDist = Math.abs(d); nearest = {item: item, n: n}; }
+        });
+        items.forEach(function(item){
+          item.classList.toggle("is-center", nearest && item === nearest.item);
+        });
+        if (nearest){
+          var s = STATIONS[parseInt(nearest.item.dataset.idx, 10)];
+          if (s){
+            shelfCenterId = s.id;
+            var centerPlaying = parseInt(nearest.item.dataset.idx, 10) === state.idx &&
+              state.mode === "playing";
+            var bubbleKey = s.id + (centerPlaying ? "|gra" : "");
+            if (bubbleKey !== shelfBubbleKey){
+              shelfBubbleKey = bubbleKey;
+              $("bubbleName").textContent = s.name;
+              $("bubbleMeta").textContent = s.genre + " · " + s.city +
+                (centerPlaying ? " · ● gra teraz" : "");
+              var bubble = $("shelfBubble");
+              bubble.classList.remove("pop");
+              void bubble.offsetWidth; /* restart animacji dymka */
+              bubble.classList.add("pop");
+            }
+            $("shelfCapCount").textContent = (nearest.n + 1) + " / " + items.length;
+            $("shelfRemoveCenter").dataset.remove = s.id;
+            $("shelfRemoveCenter").setAttribute("aria-label",
+              "Zdejmij z półki kasetę " + s.name);
+          }
+        }
+      }
+      function queueCarouselUpdate(){
+        if (carouselRaf) return;
+        carouselRaf = requestAnimationFrame(function(){
+          carouselRaf = null;
+          updateCarousel();
+        });
+      }
+      function centerShelfItem(item, smooth){
+        var shelf = $("shelf");
+        if (!item || !shelf.clientWidth) return;
+        var left = item.offsetLeft - (shelf.clientWidth - item.offsetWidth) / 2;
+        if (smooth && !reduceMotion && shelf.scrollTo){
+          shelf.scrollTo({left: left, behavior: "smooth"});
+        } else {
+          shelf.scrollLeft = left;
+          updateCarousel();
+        }
+      }
+      function centerShelfOnOpen(){
+        var shelf = $("shelf");
+        var items = shelf.querySelectorAll(".spine-item");
+        if (!items.length) return;
+        var target = null;
+        items.forEach(function(item){
+          var i = parseInt(item.dataset.idx, 10);
+          if (i === state.idx) target = item; /* grająca / wybrana kaseta */
+        });
+        if (!target && shelfCenterId){
+          items.forEach(function(item){
+            var s = STATIONS[parseInt(item.dataset.idx, 10)];
+            if (s && s.id === shelfCenterId) target = item;
+          });
+        }
+        centerShelfItem(target || items[0], false);
+      }
+      (function initCarousel(){
+        var shelf = $("shelf");
+        shelf.addEventListener("scroll", queueCarouselUpdate, {passive: true});
+        /* przeciąganie myszą na komputerze (palec przewija natywnie) */
+        var drag = null;
+        shelf.addEventListener("pointerdown", function(e){
+          if (e.pointerType !== "mouse") return;
+          drag = {x: e.clientX, left: shelf.scrollLeft};
+          carouselDragMoved = false;
+        });
+        shelf.addEventListener("pointermove", function(e){
+          if (!drag) return;
+          var dx = e.clientX - drag.x;
+          if (Math.abs(dx) > 6){
+            carouselDragMoved = true;
+            shelf.classList.add("dragging");
+          }
+          if (carouselDragMoved) shelf.scrollLeft = drag.left - dx;
+        });
+        function endDrag(){
+          if (!drag) return;
+          drag = null;
+          shelf.classList.remove("dragging");
+          /* dociągnij do najbliższego grzbietu po przeciągnięciu myszą */
+          var items = shelf.querySelectorAll(".spine-item");
+          var center = shelf.scrollLeft + shelf.clientWidth / 2;
+          var best = null, bestDist = Infinity;
+          items.forEach(function(item){
+            var dist = Math.abs(item.offsetLeft + item.offsetWidth / 2 - center);
+            if (dist < bestDist){ bestDist = dist; best = item; }
+          });
+          centerShelfItem(best, true);
+          setTimeout(function(){ carouselDragMoved = false; }, 60);
+        }
+        shelf.addEventListener("pointerup", endDrag);
+        shelf.addEventListener("pointercancel", endDrag);
+        shelf.addEventListener("keydown", function(e){
+          if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+          e.preventDefault(); e.stopPropagation();
+          var step = 40 * (e.key === "ArrowRight" ? 1 : -1);
+          shelf.scrollBy({left: step, behavior: reduceMotion ? "auto" : "smooth"});
+        });
+      })();
+      $("shelfRemoveCenter").addEventListener("click", function(){
+        var id = $("shelfRemoveCenter").dataset.remove;
+        if (id) toggleFavorite(id);
+      });
+      $("goDiscover").addEventListener("click", function(){ showScreen("discover"); });
+
+      /* ---------- pełny ekran ---------- */
+      $("fullscreenBtn").addEventListener("click", function(){
+        buzz(10);
+        try{
+          if (document.fullscreenElement) document.exitFullscreen();
+          else if (document.documentElement.requestFullscreen){
+            var p = document.documentElement.requestFullscreen();
+            if (p && p.catch) p.catch(function(){
+              toast("Pełny ekran jest niedostępny w tym widoku. Dodaj radio do ekranu głównego z menu Chrome ⋮");
+            });
+          } else {
+            toast("Dodaj radio do ekranu głównego z menu Chrome ⋮, aby działało jak aplikacja.");
+          }
+        }catch(e){
+          toast("Dodaj radio do ekranu głównego z menu Chrome ⋮, aby działało jak aplikacja.");
+        }
+      });
+
+      /* ---------- player systemowy (Media Session) + gra w tle ----------
+         W Chrome na Androidzie daje to powiadomienie z playerem i sterowanie
+         z ekranu blokady / słuchawek, a radio gra dalej po przełączeniu
+         aplikacji. W widoku Muse system może nadal ubić odtwarzanie w tle —
+         tam prawdziwy player daje dopiero APK AlberRadio (foreground service).
+         Strony celowo NIE pauzujemy przy visibilitychange/blur. */
+      var artworkCache = {};
+      function stationArtwork(s){
+        if (artworkCache[s.id]) return artworkCache[s.id];
+        var url = "";
+        try{
+          var c = document.createElement("canvas");
+          c.width = 512; c.height = 512;
+          var x = c.getContext("2d");
+          function rr(px, py, w, h, r){
+            x.beginPath();
+            if (x.roundRect) x.roundRect(px, py, w, h, r);
+            else x.rect(px, py, w, h);
+          }
+          x.fillStyle = "#000000"; x.fillRect(0, 0, 512, 512);
+          /* korpus kasety */
+          x.fillStyle = "#141516"; rr(36, 96, 440, 320, 26); x.fill();
+          x.strokeStyle = "rgba(255,255,255,.25)"; x.lineWidth = 2; x.stroke();
+          /* etykieta */
+          x.fillStyle = "#1d1f21"; rr(62, 122, 388, 196, 16); x.fill();
+          x.fillStyle = "#f4f5f6";
+          x.textAlign = "center";
+          var name = s.name.toUpperCase();
+          var size = name.length > 20 ? 40 : (name.length > 13 ? 50 : 64);
+          x.font = "900 " + size + "px Archivo, system-ui, sans-serif";
+          var words = name.split(" "), lines = [], line = "";
+          words.forEach(function(w){
+            var test = line ? line + " " + w : w;
+            if (x.measureText(test).width > 350 && line){ lines.push(line); line = w; }
+            else line = test;
+          });
+          if (line) lines.push(line);
+          lines = lines.slice(0, 2);
+          lines.forEach(function(l, i){
+            x.fillText(l, 256, 122 + 58 + i * (size + 6));
+          });
+          x.font = "700 25px 'IBM Plex Mono', monospace";
+          x.globalAlpha = 0.75;
+          x.fillText(s.genre.toUpperCase().slice(0, 26), 256, 302);
+          x.globalAlpha = 1;
+          /* okno ze szpulkami */
+          x.fillStyle = "#0a0908"; rr(126, 322, 260, 62, 31); x.fill();
+          [168, 344].forEach(function(cx){
+            x.fillStyle = "#d7dade";
+            x.beginPath(); x.arc(cx, 353, 24, 0, Math.PI * 2); x.fill();
+            x.fillStyle = "#101112";
+            x.beginPath(); x.arc(cx, 353, 9, 0, Math.PI * 2); x.fill();
+          });
+          /* pasek taśmy */
+          x.fillStyle = s.tape; x.fillRect(62, 392, 388, 7);
+          url = c.toDataURL("image/png");
+        }catch(e){ url = ""; }
+        artworkCache[s.id] = url;
+        return url;
+      }
+      function updateMediaSession(){
+        var s = station();
+        document.title = (state.mode === "playing" ? "▶ " : "") +
+          s.name + " · AlbeRRadio";
+        if (!("mediaSession" in navigator)) return;
+        try{
+          var art = stationArtwork(s);
+          navigator.mediaSession.metadata = new MediaMetadata({
+            title: s.name,
+            artist: s.genre + " · " + s.city,
+            album: "AlbeRRadio",
+            artwork: art ? [{src: art, sizes: "512x512", type: "image/png"}] : []
+          });
+          navigator.mediaSession.playbackState =
+            (state.mode === "playing" || state.mode === "loading") ? "playing" :
+            (state.mode === "paused" ? "paused" : "none");
+        }catch(e){}
+      }
+      if ("mediaSession" in navigator){
+        var msHandlers = {
+          play: function(){
+            if (!state.wantPlaying){
+              state.errorStreak = 0; state.externalPauses = 0;
+              startStream();
+            } else if (audio.paused){
+              resumeStream();
+            }
+          },
+          pause: function(){
+            if (state.wantPlaying) userPause();
+          },
+          stop: function(){ stopStream(true); },
+          previoustrack: function(){ selectStation(state.idx - 1, true, -1); },
+          nexttrack: function(){ selectStation(state.idx + 1, true, 1); }
+        };
+        Object.keys(msHandlers).forEach(function(action){
+          try{ navigator.mediaSession.setActionHandler(action, msHandlers[action]); }
+          catch(e){ /* przeglądarka nie wspiera tej akcji */ }
+        });
+      }
+      /* Gra w tle: nie pauzujemy, gdy strona schodzi na drugi plan.
+         Po powrocie — jeśli system mimo to zatrzymał strumień, wznawiamy go
+         sami, bez stukania PLAY. To samo po odzyskaniu sieci. */
+      document.addEventListener("visibilitychange", function(){
+        if (document.hidden){ updateMediaSession(); return; }
+        if (state.wantPlaying && audio.paused &&
+            (state.mode === "playing" || state.mode === "loading")){
+          resumeStream();
+        }
+      });
+      window.addEventListener("online", function(){
+        if (state.wantPlaying &&
+            (state.mode === "playing" || state.mode === "loading") &&
+            audio.paused){
+          resumeStream();
+        }
+      });
+      document.addEventListener("keydown", function(e){
+        if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
+        if (e.code === "Space"){ e.preventDefault(); togglePlay(); }
+        if (e.key === "ArrowRight") $("btnFf").click();
+        if (e.key === "ArrowLeft") $("btnRew").click();
+      });
+
+      /* ---------- start ---------- */
+      var resizeTimer = null;
+      window.addEventListener("resize", function(){
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(function(){ fitCassetteNames(); updateCarousel(); }, 120);
+      });
+      if (document.fonts && document.fonts.ready){
+        document.fonts.ready.then(fitCassetteNames);
+      }
+      loadLocal();
+      audio.volume = $("volume").value / 100;
+      renderDeck(); renderChips(); renderGrid(); renderShelf(); setMode("stop");
+    </script>
+  </body>
+</html>
