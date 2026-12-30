@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AlbeRRadio — pobierz aplikację na Androida</title>
+<style>
+  body { background:#000; color:#eee; font-family:system-ui,sans-serif; text-align:center; padding:48px 20px; }
+  h1 { font-size:28px; }
+  button { background:#ff7a00; color:#000; border:0; border-radius:12px; padding:16px 28px; font-size:18px; font-weight:700; }
+  p { color:#aaa; line-height:1.5; }
+</style>
+</head>
+<body>
+<h1>AlbeRRadio 1.11</h1>
+<p>Aplikacja na Androida. Po pobraniu otwórz plik <b>AlbeRRadio.apk</b> z folderu Pobrane i zainstaluj. Przy aktualizacji Półka ulubionych zostaje zachowana.</p>
+<button id="dl">Pobierz AlbeRRadio.apk</button>
+<p id="status"></p>
+<script>
+async function download() {
+  const status = document.getElementById('status');
+  status.textContent = 'Przygotowuję plik…';
+  try {
+    const text = await (await fetch('release/AlbeRRadio.apk.b64')).text();
+    const bin = atob(text.replace(/\s/g, ''));
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const blob = new Blob([bytes], { type: 'application/vnd.android.package-archive' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'AlbeRRadio.apk';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    status.textContent = 'Pobieranie rozpoczęte. Otwórz AlbeRRadio.apk z folderu Pobrane.';
+  } catch (e) {
+    status.textContent = 'Nie udało się pobrać. Spróbuj ponownie.';
+  }
+}
+document.getElementById('dl').addEventListener('click', download);
+download();
+</script>
+</body>
+</html>
