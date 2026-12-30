@@ -2078,5 +2078,393 @@
       audio.volume = $("volume").value / 100;
       renderDeck(); renderChips(); renderGrid(); renderShelf(); setMode("stop");
     </script>
+    <script>
+      /* ===== Język interfejsu: automatycznie z urządzenia =====
+         pl -> polski, en/es/it/de -> odpowiednio, reszta -> angielski.
+         Nazwy stacji, miast i gatunków bez zmian. */
+      (function(){
+        var lang = ((navigator.language || "en") + "").toLowerCase().split("-")[0];
+        if (["pl","en","es","it","de"].indexOf(lang) < 0) lang = "en";
+        document.documentElement.lang = lang;
+        if (lang === "pl") return;
+        var T = {
+          en: {
+            "RADIO NA ŻYWO · STEREO":"LIVE RADIO · STEREO",
+            "▶ Deck":"▶ Deck", "Odkrywaj":"Discover", "Półka":"Shelf",
+            "NA ŻYWO":"LIVE", "GŁOŚNOŚĆ":"VOLUME",
+            "poprzednia":"previous", "następna":"next", "graj":"play",
+            "pauza":"pause", "zatrzymaj":"stop", "półka":"shelf",
+            "PAUZA":"PAUSE", "ŁADOWANIE…":"LOADING…",
+            "▶ GRA NA ŻYWO":"▶ PLAYING LIVE", "❚❚ PAUZA":"❚❚ PAUSED",
+            "● GRA":"● PLAYING",
+            "Stuknij":"Tap",
+            ", aby słuchać na żywo. Klawisze":", to listen live. The",
+            "przełączają stacje jak przewijanie taśmy, a serce zapisuje kasetę na Twojej półce. W Chrome radio gra dalej w tle — sterowanie znajdziesz w powiadomieniu i na ekranie blokady.":
+              "keys switch stations like rewinding a tape, and the heart saves the cassette to your shelf. In Chrome the radio keeps playing in the background — controls are in the notification and on the lock screen.",
+            "Szukaj na całym świecie":"Search worldwide",
+            "Wpisz nazwę stacji, miasto, kraj albo gatunek. Znalezione kasety możesz od razu grać i zapisywać sercem na Półce.":
+              "Type a station name, city, country or genre. Found cassettes can be played right away and saved to your Shelf with the heart.",
+            "Szukaj":"Search", "Szukam…":"Searching…",
+            "Katalog stacji:":"Station catalog:",
+            "Kasety w kolekcji":"Cassettes in the collection",
+            "Nic tu nie gra":"Nothing playing here",
+            "Żadna kaseta nie pasuje do tego wyszukiwania. Spróbuj innej nazwy albo wyczyść filtr.":
+              "No cassette matches this search. Try another name or clear the filter.",
+            "Pokaż wszystkie stacje":"Show all stations",
+            "× Zdejmij tę kasetę z półki":"× Remove this cassette from the shelf",
+            "Zdejmij z półki":"Remove from shelf",
+            "Półka jest pusta":"Your shelf is empty",
+            "Zapisuj ulubione stacje sercem przy decku albo na kartach w Odkrywaniu — pojawią się tutaj jako kasety.":
+              "Save favourite stations with the heart by the deck or on cards in Discover — they will appear here as cassettes.",
+            "Odkrywaj stacje":"Discover stations",
+            "Ulubione i ostatnia stacja zapisują się tylko na tym telefonie.":
+              "Favourites and the last station are saved only on this phone.",
+            "Wszystkie":"All", "Polskie":"Polish", "Rozmowy":"Talk", "Klasyka i jazz":"Classical & jazz",
+            "Tryb pełnoekranowy":"Fullscreen mode", "Pełny ekran":"Fullscreen",
+            "Ekrany radia":"Radio screens", "Magnetofon kasetowy":"Cassette deck",
+            "Kaseta stacji. Stuknij, aby grać lub pauzować.":"Station cassette. Tap to play or pause.",
+            "Dodaj stację do ulubionych":"Add station to favourites",
+            "Głośność":"Volume", "Klawisze magnetofonu":"Deck keys",
+            "Poprzednia stacja":"Previous station", "Następna stacja":"Next station",
+            "Graj":"Play", "Wysuń kasetę i przejdź do półki":"Eject the cassette and go to the shelf",
+            "Odkrywanie stacji":"Discover stations",
+            "np. Trójka, jazz, Warszawa…":"e.g. jazz, London, rock…",
+            "Szukaj stacji na całym świecie":"Search stations worldwide",
+            "Szukaj stacji, miasta, gatunku…":"Search station, city, genre…",
+            "Szukaj stacji":"Search stations", "Filtr gatunków":"Genre filter",
+            "Półka z ulubionymi kasetami":"Shelf with favourite cassettes",
+            "Półka z ulubionymi kasetami ustawionymi grzbietami. Przesuwaj palcem w poziomie, stuknij grzbiet, aby grać.":
+              "Shelf with favourite cassettes spine-out. Swipe horizontally, tap a spine to play.",
+            "Stuknij PLAY, aby rozpocząć słuchanie":"Tap PLAY to start listening",
+            "Odtwarzanie zatrzymał system. Stuknij PLAY, aby grać dalej":"Playback was stopped by the system. Tap PLAY to keep listening",
+            "System zatrzymał odtwarzanie. Stuknij PLAY, aby grać dalej":"The system stopped playback. Tap PLAY to keep listening",
+            "Nie udało się połączyć z kilkoma stacjami z rzędu. Sprawdź internet i stuknij PLAY jeszcze raz.":
+              "Could not connect to several stations in a row. Check your internet and tap PLAY again.",
+            "Katalog Radio Browser jest chwilowo niedostępny, ale kasety Polskiego Radia masz już w kolekcji — stuknij, aby grać.":
+              "The Radio Browser catalog is temporarily unavailable, but the Polish Radio cassettes are already in your collection — tap to play.",
+            "Stacje oznaczone HTTP grają w aplikacji AlberRadio; na stronie HTTPS przeglądarka może je blokować.":
+              "Stations marked HTTP play in the AlberRadio app; on an HTTPS page the browser may block them.",
+            "Pełny ekran jest niedostępny w tym widoku. Dodaj radio do ekranu głównego z menu Chrome ⋮":
+              "Fullscreen is unavailable in this view. Add the radio to your home screen from the Chrome ⋮ menu",
+            "Dodaj radio do ekranu głównego z menu Chrome ⋮, aby działało jak aplikacja.":
+              "Add the radio to your home screen from the Chrome ⋮ menu so it works like an app."
+          },
+          es: {
+            "RADIO NA ŻYWO · STEREO":"RADIO EN DIRECTO · ESTÉREO",
+            "▶ Deck":"▶ Deck", "Odkrywaj":"Descubrir", "Półka":"Estante",
+            "NA ŻYWO":"EN DIRECTO", "GŁOŚNOŚĆ":"VOLUMEN",
+            "poprzednia":"anterior", "następna":"siguiente", "graj":"reproducir",
+            "pauza":"pausa", "zatrzymaj":"detener", "półka":"estante",
+            "PAUZA":"PAUSA", "ŁADOWANIE…":"CARGANDO…",
+            "▶ GRA NA ŻYWO":"▶ EN DIRECTO", "❚❚ PAUZA":"❚❚ PAUSA",
+            "● GRA":"● SONANDO",
+            "Stuknij":"Toca",
+            ", aby słuchać na żywo. Klawisze":", para escuchar en directo. Las teclas",
+            "przełączają stacje jak przewijanie taśmy, a serce zapisuje kasetę na Twojej półce. W Chrome radio gra dalej w tle — sterowanie znajdziesz w powiadomieniu i na ekranie blokady.":
+              "cambian de emisora como rebobinar una cinta, y el corazón guarda el casete en tu estante. En Chrome la radio sigue sonando en segundo plano: los controles están en la notificación y en la pantalla de bloqueo.",
+            "Szukaj na całym świecie":"Busca en todo el mundo",
+            "Wpisz nazwę stacji, miasto, kraj albo gatunek. Znalezione kasety możesz od razu grać i zapisywać sercem na Półce.":
+              "Escribe el nombre de una emisora, ciudad, país o género. Los casetes encontrados se pueden reproducir al instante y guardar en tu Estante con el corazón.",
+            "Szukaj":"Buscar", "Szukam…":"Buscando…",
+            "Katalog stacji:":"Catálogo de emisoras:",
+            "Kasety w kolekcji":"Casetes de la colección",
+            "Nic tu nie gra":"Aquí no suena nada",
+            "Żadna kaseta nie pasuje do tego wyszukiwania. Spróbuj innej nazwy albo wyczyść filtr.":
+              "Ningún casete coincide con esta búsqueda. Prueba otro nombre o borra el filtro.",
+            "Pokaż wszystkie stacje":"Mostrar todas las emisoras",
+            "× Zdejmij tę kasetę z półki":"× Quitar este casete del estante",
+            "Zdejmij z półki":"Quitar del estante",
+            "Półka jest pusta":"Tu estante está vacío",
+            "Zapisuj ulubione stacje sercem przy decku albo na kartach w Odkrywaniu — pojawią się tutaj jako kasety.":
+              "Guarda tus emisoras favoritas con el corazón junto al deck o en las tarjetas de Descubrir: aparecerán aquí como casetes.",
+            "Odkrywaj stacje":"Descubrir emisoras",
+            "Ulubione i ostatnia stacja zapisują się tylko na tym telefonie.":
+              "Los favoritos y la última emisora se guardan solo en este teléfono.",
+            "Wszystkie":"Todas", "Polskie":"Polacas", "Rozmowy":"Conversación", "Klasyka i jazz":"Clásica y jazz",
+            "Tryb pełnoekranowy":"Modo pantalla completa", "Pełny ekran":"Pantalla completa",
+            "Ekrany radia":"Pantallas de la radio", "Magnetofon kasetowy":"Reproductor de casetes",
+            "Kaseta stacji. Stuknij, aby grać lub pauzować.":"Casete de la emisora. Toca para reproducir o pausar.",
+            "Dodaj stację do ulubionych":"Añadir emisora a favoritos",
+            "Głośność":"Volumen", "Klawisze magnetofonu":"Teclas del reproductor",
+            "Poprzednia stacja":"Emisora anterior", "Następna stacja":"Emisora siguiente",
+            "Graj":"Reproducir", "Wysuń kasetę i przejdź do półki":"Expulsar el casete e ir al estante",
+            "Odkrywanie stacji":"Descubrir emisoras",
+            "np. Trójka, jazz, Warszawa…":"p. ej. jazz, Madrid, rock…",
+            "Szukaj stacji na całym świecie":"Buscar emisoras en todo el mundo",
+            "Szukaj stacji, miasta, gatunku…":"Buscar emisora, ciudad, género…",
+            "Szukaj stacji":"Buscar emisoras", "Filtr gatunków":"Filtro de géneros",
+            "Półka z ulubionymi kasetami":"Estante con casetes favoritos",
+            "Półka z ulubionymi kasetami ustawionymi grzbietami. Przesuwaj palcem w poziomie, stuknij grzbiet, aby grać.":
+              "Estante con casetes favoritos de lomo. Desliza en horizontal, toca un lomo para reproducir.",
+            "Stuknij PLAY, aby rozpocząć słuchanie":"Toca PLAY para empezar a escuchar",
+            "Odtwarzanie zatrzymał system. Stuknij PLAY, aby grać dalej":"El sistema detuvo la reproducción. Toca PLAY para seguir escuchando",
+            "System zatrzymał odtwarzanie. Stuknij PLAY, aby grać dalej":"El sistema detuvo la reproducción. Toca PLAY para seguir escuchando",
+            "Nie udało się połączyć z kilkoma stacjami z rzędu. Sprawdź internet i stuknij PLAY jeszcze raz.":
+              "No se pudo conectar con varias emisoras seguidas. Comprueba tu internet y toca PLAY otra vez.",
+            "Katalog Radio Browser jest chwilowo niedostępny, ale kasety Polskiego Radia masz już w kolekcji — stuknij, aby grać.":
+              "El catálogo Radio Browser no está disponible temporalmente, pero los casetes de la Radio Polaca ya están en tu colección: toca para reproducir.",
+            "Stacje oznaczone HTTP grają w aplikacji AlberRadio; na stronie HTTPS przeglądarka może je blokować.":
+              "Las emisoras marcadas HTTP suenan en la app AlberRadio; en una página HTTPS el navegador puede bloquearlas.",
+            "Pełny ekran jest niedostępny w tym widoku. Dodaj radio do ekranu głównego z menu Chrome ⋮":
+              "La pantalla completa no está disponible en esta vista. Añade la radio a tu pantalla de inicio desde el menú ⋮ de Chrome",
+            "Dodaj radio do ekranu głównego z menu Chrome ⋮, aby działało jak aplikacja.":
+              "Añade la radio a tu pantalla de inicio desde el menú ⋮ de Chrome para que funcione como una app."
+          },
+          it: {
+            "RADIO NA ŻYWO · STEREO":"RADIO IN DIRETTA · STEREO",
+            "▶ Deck":"▶ Deck", "Odkrywaj":"Scopri", "Półka":"Scaffale",
+            "NA ŻYWO":"IN DIRETTA", "GŁOŚNOŚĆ":"VOLUME",
+            "poprzednia":"precedente", "następna":"successiva", "graj":"play",
+            "pauza":"pausa", "zatrzymaj":"stop", "półka":"scaffale",
+            "PAUZA":"PAUSA", "ŁADOWANIE…":"CARICAMENTO…",
+            "▶ GRA NA ŻYWO":"▶ IN DIRETTA", "❚❚ PAUZA":"❚❚ PAUSA",
+            "● GRA":"● IN RIPRODUZIONE",
+            "Stuknij":"Tocca",
+            ", aby słuchać na żywo. Klawisze":", per ascoltare in diretta. I tasti",
+            "przełączają stacje jak przewijanie taśmy, a serce zapisuje kasetę na Twojej półce. W Chrome radio gra dalej w tle — sterowanie znajdziesz w powiadomieniu i na ekranie blokady.":
+              "cambiano stazione come riavvolgere un nastro, e il cuore salva la cassetta sul tuo scaffale. In Chrome la radio continua in background: i controlli sono nella notifica e nella schermata di blocco.",
+            "Szukaj na całym świecie":"Cerca in tutto il mondo",
+            "Wpisz nazwę stacji, miasto, kraj albo gatunek. Znalezione kasety możesz od razu grać i zapisywać sercem na Półce.":
+              "Scrivi il nome di una stazione, città, paese o genere. Le cassette trovate si possono riprodurre subito e salvare sullo Scaffale con il cuore.",
+            "Szukaj":"Cerca", "Szukam…":"Ricerca…",
+            "Katalog stacji:":"Catalogo stazioni:",
+            "Kasety w kolekcji":"Cassette nella collezione",
+            "Nic tu nie gra":"Qui non suona nulla",
+            "Żadna kaseta nie pasuje do tego wyszukiwania. Spróbuj innej nazwy albo wyczyść filtr.":
+              "Nessuna cassetta corrisponde a questa ricerca. Prova un altro nome o cancella il filtro.",
+            "Pokaż wszystkie stacje":"Mostra tutte le stazioni",
+            "× Zdejmij tę kasetę z półki":"× Rimuovi questa cassetta dallo scaffale",
+            "Zdejmij z półki":"Rimuovi dallo scaffale",
+            "Półka jest pusta":"Il tuo scaffale è vuoto",
+            "Zapisuj ulubione stacje sercem przy decku albo na kartach w Odkrywaniu — pojawią się tutaj jako kasety.":
+              "Salva le stazioni preferite con il cuore vicino al deck o sulle schede in Scopri: appariranno qui come cassette.",
+            "Odkrywaj stacje":"Scopri le stazioni",
+            "Ulubione i ostatnia stacja zapisują się tylko na tym telefonie.":
+              "Preferiti e ultima stazione vengono salvati solo su questo telefono.",
+            "Wszystkie":"Tutte", "Polskie":"Polacche", "Rozmowy":"Talk", "Klasyka i jazz":"Classica e jazz",
+            "Tryb pełnoekranowy":"Modalità schermo intero", "Pełny ekran":"Schermo intero",
+            "Ekrany radia":"Schermate radio", "Magnetofon kasetowy":"Registratore a cassette",
+            "Kaseta stacji. Stuknij, aby grać lub pauzować.":"Cassetta della stazione. Tocca per riprodurre o mettere in pausa.",
+            "Dodaj stację do ulubionych":"Aggiungi stazione ai preferiti",
+            "Głośność":"Volume", "Klawisze magnetofonu":"Tasti del registratore",
+            "Poprzednia stacja":"Stazione precedente", "Następna stacja":"Stazione successiva",
+            "Graj":"Play", "Wysuń kasetę i przejdź do półki":"Espelli la cassetta e vai allo scaffale",
+            "Odkrywanie stacji":"Scopri le stazioni",
+            "np. Trójka, jazz, Warszawa…":"es. jazz, Roma, rock…",
+            "Szukaj stacji na całym świecie":"Cerca stazioni in tutto il mondo",
+            "Szukaj stacji, miasta, gatunku…":"Cerca stazione, città, genere…",
+            "Szukaj stacji":"Cerca stazioni", "Filtr gatunków":"Filtro generi",
+            "Półka z ulubionymi kasetami":"Scaffale con cassette preferite",
+            "Półka z ulubionymi kasetami ustawionymi grzbietami. Przesuwaj palcem w poziomie, stuknij grzbiet, aby grać.":
+              "Scaffale con cassette preferite di dorso. Scorri in orizzontale, tocca un dorso per riprodurre.",
+            "Stuknij PLAY, aby rozpocząć słuchanie":"Tocca PLAY per iniziare ad ascoltare",
+            "Odtwarzanie zatrzymał system. Stuknij PLAY, aby grać dalej":"Il sistema ha fermato la riproduzione. Tocca PLAY per continuare",
+            "System zatrzymał odtwarzanie. Stuknij PLAY, aby grać dalej":"Il sistema ha fermato la riproduzione. Tocca PLAY per continuare",
+            "Nie udało się połączyć z kilkoma stacjami z rzędu. Sprawdź internet i stuknij PLAY jeszcze raz.":
+              "Impossibile collegarsi a diverse stazioni di fila. Controlla internet e tocca di nuovo PLAY.",
+            "Katalog Radio Browser jest chwilowo niedostępny, ale kasety Polskiego Radia masz już w kolekcji — stuknij, aby grać.":
+              "Il catalogo Radio Browser è temporaneamente non disponibile, ma le cassette della Radio Polacca sono già nella tua collezione: tocca per riprodurre.",
+            "Stacje oznaczone HTTP grają w aplikacji AlberRadio; na stronie HTTPS przeglądarka może je blokować.":
+              "Le stazioni contrassegnate HTTP funzionano nell'app AlberRadio; su una pagina HTTPS il browser potrebbe bloccarle.",
+            "Pełny ekran jest niedostępny w tym widoku. Dodaj radio do ekranu głównego z menu Chrome ⋮":
+              "Lo schermo intero non è disponibile in questa vista. Aggiungi la radio alla schermata Home dal menu ⋮ di Chrome",
+            "Dodaj radio do ekranu głównego z menu Chrome ⋮, aby działało jak aplikacja.":
+              "Aggiungi la radio alla schermata Home dal menu ⋮ di Chrome perché funzioni come un'app."
+          },
+          de: {
+            "RADIO NA ŻYWO · STEREO":"LIVE-RADIO · STEREO",
+            "▶ Deck":"▶ Deck", "Odkrywaj":"Entdecken", "Półka":"Regal",
+            "NA ŻYWO":"LIVE", "GŁOŚNOŚĆ":"LAUTSTÄRKE",
+            "poprzednia":"zurück", "następna":"weiter", "graj":"spielen",
+            "pauza":"Pause", "zatrzymaj":"Stopp", "półka":"Regal",
+            "PAUZA":"PAUSE", "ŁADOWANIE…":"LÄDT…",
+            "▶ GRA NA ŻYWO":"▶ LIVE", "❚❚ PAUZA":"❚❚ PAUSE",
+            "● GRA":"● LÄUFT",
+            "Stuknij":"Tippe auf",
+            ", aby słuchać na żywo. Klawisze":", um live zu hören. Die Tasten",
+            "przełączają stacje jak przewijanie taśmy, a serce zapisuje kasetę na Twojej półce. W Chrome radio gra dalej w tle — sterowanie znajdziesz w powiadomieniu i na ekranie blokady.":
+              "wechseln den Sender wie beim Zurückspulen einer Kassette, und das Herz speichert die Kassette in deinem Regal. In Chrome spielt das Radio im Hintergrund weiter — die Steuerung findest du in der Benachrichtigung und auf dem Sperrbildschirm.",
+            "Szukaj na całym świecie":"Weltweit suchen",
+            "Wpisz nazwę stacji, miasto, kraj albo gatunek. Znalezione kasety możesz od razu grać i zapisywać sercem na Półce.":
+              "Gib einen Sendernamen, eine Stadt, ein Land oder ein Genre ein. Gefundene Kassetten kannst du sofort abspielen und mit dem Herz im Regal speichern.",
+            "Szukaj":"Suchen", "Szukam…":"Suche…",
+            "Katalog stacji:":"Senderkatalog:",
+            "Kasety w kolekcji":"Kassetten in der Sammlung",
+            "Nic tu nie gra":"Hier spielt nichts",
+            "Żadna kaseta nie pasuje do tego wyszukiwania. Spróbuj innej nazwy albo wyczyść filtr.":
+              "Keine Kassette passt zu dieser Suche. Versuche einen anderen Namen oder lösche den Filter.",
+            "Pokaż wszystkie stacje":"Alle Sender anzeigen",
+            "× Zdejmij tę kasetę z półki":"× Diese Kassette aus dem Regal nehmen",
+            "Zdejmij z półki":"Aus dem Regal nehmen",
+            "Półka jest pusta":"Dein Regal ist leer",
+            "Zapisuj ulubione stacje sercem przy decku albo na kartach w Odkrywaniu — pojawią się tutaj jako kasety.":
+              "Speichere Lieblingssender mit dem Herz am Deck oder auf den Karten unter Entdecken — sie erscheinen hier als Kassetten.",
+            "Odkrywaj stacje":"Sender entdecken",
+            "Ulubione i ostatnia stacja zapisują się tylko na tym telefonie.":
+              "Favoriten und der letzte Sender werden nur auf diesem Telefon gespeichert.",
+            "Wszystkie":"Alle", "Polskie":"Polnische", "Rozmowy":"Talk", "Klasyka i jazz":"Klassik & Jazz",
+            "Tryb pełnoekranowy":"Vollbildmodus", "Pełny ekran":"Vollbild",
+            "Ekrany radia":"Radio-Bildschirme", "Magnetofon kasetowy":"Kassettendeck",
+            "Kaseta stacji. Stuknij, aby grać lub pauzować.":"Senderkassette. Tippen zum Abspielen oder Pausieren.",
+            "Dodaj stację do ulubionych":"Sender zu Favoriten hinzufügen",
+            "Głośność":"Lautstärke", "Klawisze magnetofonu":"Deck-Tasten",
+            "Poprzednia stacja":"Vorheriger Sender", "Następna stacja":"Nächster Sender",
+            "Graj":"Abspielen", "Wysuń kasetę i przejdź do półki":"Kassette auswerfen und zum Regal gehen",
+            "Odkrywanie stacji":"Sender entdecken",
+            "np. Trójka, jazz, Warszawa…":"z. B. Jazz, Berlin, Rock…",
+            "Szukaj stacji na całym świecie":"Sender weltweit suchen",
+            "Szukaj stacji, miasta, gatunku…":"Sender, Stadt, Genre suchen…",
+            "Szukaj stacji":"Sender suchen", "Filtr gatunków":"Genre-Filter",
+            "Półka z ulubionymi kasetami":"Regal mit Lieblingskassetten",
+            "Półka z ulubionymi kasetami ustawionymi grzbietami. Przesuwaj palcem w poziomie, stuknij grzbiet, aby grać.":
+              "Regal mit Lieblingskassetten, Rücken nach vorn. Horizontal wischen, auf einen Rücken tippen zum Abspielen.",
+            "Stuknij PLAY, aby rozpocząć słuchanie":"Tippe auf PLAY, um zu hören",
+            "Odtwarzanie zatrzymał system. Stuknij PLAY, aby grać dalej":"Das System hat die Wiedergabe gestoppt. Tippe auf PLAY, um weiter zu hören",
+            "System zatrzymał odtwarzanie. Stuknij PLAY, aby grać dalej":"Das System hat die Wiedergabe gestoppt. Tippe auf PLAY, um weiter zu hören",
+            "Nie udało się połączyć z kilkoma stacjami z rzędu. Sprawdź internet i stuknij PLAY jeszcze raz.":
+              "Verbindung zu mehreren Sendern hintereinander fehlgeschlagen. Prüfe dein Internet und tippe erneut auf PLAY.",
+            "Katalog Radio Browser jest chwilowo niedostępny, ale kasety Polskiego Radia masz już w kolekcji — stuknij, aby grać.":
+              "Der Radio-Browser-Katalog ist vorübergehend nicht verfügbar, aber die Kassetten des Polnischen Radios sind schon in deiner Sammlung — tippe zum Abspielen.",
+            "Stacje oznaczone HTTP grają w aplikacji AlberRadio; na stronie HTTPS przeglądarka może je blokować.":
+              "Mit HTTP markierte Sender spielen in der AlberRadio-App; auf einer HTTPS-Seite kann der Browser sie blockieren.",
+            "Pełny ekran jest niedostępny w tym widoku. Dodaj radio do ekranu głównego z menu Chrome ⋮":
+              "Vollbild ist in dieser Ansicht nicht verfügbar. Füge das Radio über das Chrome-Menü ⋮ zum Startbildschirm hinzu",
+            "Dodaj radio do ekranu głównego z menu Chrome ⋮, aby działało jak aplikacja.":
+              "Füge das Radio über das Chrome-Menü ⋮ zum Startbildschirm hinzu, damit es wie eine App funktioniert."
+          }
+        }[lang];
+        /* Komunikaty z nazwą stacji / liczbą: wzorce */
+        var P = {
+          en: [
+            [/^Stacja „(.+)” nadaje tylko po HTTP.*$/, "Station “$1” broadcasts over HTTP only, so the browser blocks it on an HTTPS page. In the AlberRadio app it will play normally 📻"],
+            [/^Nie udało się pobrać odtwarzacza HLS dla stacji „(.+)”\..*$/, "Could not load the HLS player for station “$1”. Check your internet and tap PLAY again."],
+            [/^Stacja „(.+)” nie odpowiada na głównym adresie\. Próbuję zapasowy…$/, "Station “$1” is not responding at its main address. Trying the backup…"],
+            [/^Stacja „(.+)” nie odpowiada\. Przełączam na następną kasetę…$/, "Station “$1” is not responding. Switching to the next cassette…"],
+            [/^Stop\. Kaseta „(.+)” czeka w decku\.$/, "Stop. Cassette “$1” is waiting in the deck."],
+            [/^Zdjęto kasetę „(.+)” z półki\.$/, "Cassette “$1” removed from your shelf."],
+            [/^Kaseta „(.+)” trafiła na Twoją półkę$/, "Cassette “$1” is now on your shelf"],
+            [/^Szukam stacji „(.+)” na całym świecie…$/, "Searching worldwide for “$1”…"],
+            [/^Nie znaleziono stacji dla „(.+)”.*$/, "No stations found for “$1”."],
+            [/^Znaleziono (\d+).*$/, "Found $1 stations."],
+            [/^Pominięto (\d+).*$/, "Skipped $1 HTTP stations."],
+            [/^Nie udało się połączyć z katalogiem Radio Browser\..*$/, "Could not connect to the Radio Browser catalog."],
+            [/^Graj stację (.+)$/, "Play station $1"],
+            [/^Graj ulubioną stację (.+)$/, "Play favourite station $1"],
+            [/^Zdejmij kasetę (.+) z półki$/, "Remove cassette $1 from the shelf"]
+          ],
+          es: [
+            [/^Stacja „(.+)” nadaje tylko po HTTP.*$/, "La emisora «$1» emite solo por HTTP, así que el navegador la bloquea en una página HTTPS. En la app AlberRadio sonará con normalidad 📻"],
+            [/^Nie udało się pobrać odtwarzacza HLS dla stacji „(.+)”\..*$/, "No se pudo cargar el reproductor HLS de la emisora «$1». Comprueba tu internet y toca PLAY otra vez."],
+            [/^Stacja „(.+)” nie odpowiada na głównym adresie\. Próbuję zapasowy…$/, "La emisora «$1» no responde en su dirección principal. Probando la de reserva…"],
+            [/^Stacja „(.+)” nie odpowiada\. Przełączam na następną kasetę…$/, "La emisora «$1» no responde. Cambiando al siguiente casete…"],
+            [/^Stop\. Kaseta „(.+)” czeka w decku\.$/, "Stop. El casete «$1» espera en el deck."],
+            [/^Zdjęto kasetę „(.+)” z półki\.$/, "Casete «$1» retirado de tu estante."],
+            [/^Kaseta „(.+)” trafiła na Twoją półkę$/, "El casete «$1» ya está en tu estante"],
+            [/^Szukam stacji „(.+)” na całym świecie…$/, "Buscando «$1» en todo el mundo…"],
+            [/^Nie znaleziono stacji dla „(.+)”.*$/, "No se encontraron emisoras para «$1»."],
+            [/^Znaleziono (\d+).*$/, "Se encontraron $1 emisoras."],
+            [/^Pominięto (\d+).*$/, "Se omitieron $1 emisoras HTTP."],
+            [/^Nie udało się połączyć z katalogiem Radio Browser\..*$/, "No se pudo conectar con el catálogo Radio Browser."],
+            [/^Graj stację (.+)$/, "Reproducir emisora $1"],
+            [/^Graj ulubioną stację (.+)$/, "Reproducir emisora favorita $1"],
+            [/^Zdejmij kasetę (.+) z półki$/, "Quitar el casete $1 del estante"]
+          ],
+          it: [
+            [/^Stacja „(.+)” nadaje tylko po HTTP.*$/, "La stazione «$1» trasmette solo via HTTP, quindi il browser la blocca su una pagina HTTPS. Nell'app AlberRadio funzionerà normalmente 📻"],
+            [/^Nie udało się pobrać odtwarzacza HLS dla stacji „(.+)”\..*$/, "Impossibile caricare il lettore HLS per la stazione «$1». Controlla internet e tocca di nuovo PLAY."],
+            [/^Stacja „(.+)” nie odpowiada na głównym adresie\. Próbuję zapasowy…$/, "La stazione «$1» non risponde all'indirizzo principale. Provo quello di riserva…"],
+            [/^Stacja „(.+)” nie odpowiada\. Przełączam na następną kasetę…$/, "La stazione «$1» non risponde. Passo alla cassetta successiva…"],
+            [/^Stop\. Kaseta „(.+)” czeka w decku\.$/, "Stop. La cassetta «$1» aspetta nel deck."],
+            [/^Zdjęto kasetę „(.+)” z półki\.$/, "Cassetta «$1» rimossa dallo scaffale."],
+            [/^Kaseta „(.+)” trafiła na Twoją półkę$/, "La cassetta «$1» è ora sul tuo scaffale"],
+            [/^Szukam stacji „(.+)” na całym świecie…$/, "Cerco «$1» in tutto il mondo…"],
+            [/^Nie znaleziono stacji dla „(.+)”.*$/, "Nessuna stazione trovata per «$1»."],
+            [/^Znaleziono (\d+).*$/, "Trovate $1 stazioni."],
+            [/^Pominięto (\d+).*$/, "Saltate $1 stazioni HTTP."],
+            [/^Nie udało się połączyć z katalogiem Radio Browser\..*$/, "Impossibile collegarsi al catalogo Radio Browser."],
+            [/^Graj stację (.+)$/, "Riproduci stazione $1"],
+            [/^Graj ulubioną stację (.+)$/, "Riproduci stazione preferita $1"],
+            [/^Zdejmij kasetę (.+) z półki$/, "Rimuovi la cassetta $1 dallo scaffale"]
+          ],
+          de: [
+            [/^Stacja „(.+)” nadaje tylko po HTTP.*$/, "Sender „$1“ sendet nur über HTTP, daher blockiert ihn der Browser auf einer HTTPS-Seite. In der AlberRadio-App spielt er normal 📻"],
+            [/^Nie udało się pobrać odtwarzacza HLS dla stacji „(.+)”\..*$/, "HLS-Player für Sender „$1“ konnte nicht geladen werden. Prüfe dein Internet und tippe erneut auf PLAY."],
+            [/^Stacja „(.+)” nie odpowiada na głównym adresie\. Próbuję zapasowy…$/, "Sender „$1“ antwortet unter der Hauptadresse nicht. Versuche die Ersatzadresse…"],
+            [/^Stacja „(.+)” nie odpowiada\. Przełączam na następną kasetę…$/, "Sender „$1“ antwortet nicht. Wechsle zur nächsten Kassette…"],
+            [/^Stop\. Kaseta „(.+)” czeka w decku\.$/, "Stopp. Kassette „$1“ wartet im Deck."],
+            [/^Zdjęto kasetę „(.+)” z półki\.$/, "Kassette „$1“ aus deinem Regal genommen."],
+            [/^Kaseta „(.+)” trafiła na Twoją półkę$/, "Kassette „$1“ ist jetzt in deinem Regal"],
+            [/^Szukam stacji „(.+)” na całym świecie…$/, "Suche weltweit nach „$1“…"],
+            [/^Nie znaleziono stacji dla „(.+)”.*$/, "Keine Sender für „$1“ gefunden."],
+            [/^Znaleziono (\d+).*$/, "$1 Sender gefunden."],
+            [/^Pominięto (\d+).*$/, "$1 HTTP-Sender übersprungen."],
+            [/^Nie udało się połączyć z katalogiem Radio Browser\..*$/, "Verbindung zum Radio-Browser-Katalog fehlgeschlagen."],
+            [/^Graj stację (.+)$/, "Sender $1 abspielen"],
+            [/^Graj ulubioną stację (.+)$/, "Lieblingssender $1 abspielen"],
+            [/^Zdejmij kasetę (.+) z półki$/, "Kassette $1 aus dem Regal nehmen"]
+          ]
+        }[lang];
+        function tr(s){
+          var key = s.trim();
+          if (Object.prototype.hasOwnProperty.call(T, key))
+            return s.replace(key, T[key]);
+          for (var i = 0; i < P.length; i++)
+            if (P[i][0].test(key)) return key.replace(P[i][0], P[i][1]);
+          return s;
+        }
+        function walk(root){
+          var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+            acceptNode: function(n){
+              var p = n.parentNode && n.parentNode.nodeName;
+              return (p === "SCRIPT" || p === "STYLE")
+                ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
+            }
+          });
+          var nodes = [], n;
+          while ((n = w.nextNode())) nodes.push(n);
+          nodes.forEach(function(node){
+            var v = tr(node.nodeValue);
+            if (v !== node.nodeValue) node.nodeValue = v;
+          });
+          var els = root.querySelectorAll
+            ? root.querySelectorAll("[placeholder],[aria-label],[title]") : [];
+          els.forEach(function(el){
+            ["placeholder","aria-label","title"].forEach(function(a){
+              if (el.hasAttribute(a)){
+                var v = tr(el.getAttribute(a));
+                if (v !== el.getAttribute(a)) el.setAttribute(a, v);
+              }
+            });
+          });
+        }
+        walk(document.body);
+        var busy = false;
+        new MutationObserver(function(muts){
+          if (busy) return;
+          busy = true;
+          try {
+            muts.forEach(function(m){
+              if (m.type === "characterData"){
+                var v = tr(m.target.nodeValue);
+                if (v !== m.target.nodeValue) m.target.nodeValue = v;
+              } else {
+                m.addedNodes.forEach(function(node){
+                  if (node.nodeType === 1) walk(node);
+                  else if (node.nodeType === 3){
+                    var v = tr(node.nodeValue);
+                    if (v !== node.nodeValue) node.nodeValue = v;
+                  }
+                });
+                if (m.type === "attributes" && m.target.getAttribute){
+                  var a = m.attributeName, cur = m.target.getAttribute(a);
+                  if (cur){ var v2 = tr(cur); if (v2 !== cur) m.target.setAttribute(a, v2); }
+                }
+              }
+            });
+          } finally { busy = false; }
+        }).observe(document.body, {childList:true, subtree:true, characterData:true,
+          attributes:true, attributeFilter:["placeholder","aria-label","title"]});
+      })();
+    </script>
   </body>
 </html>
