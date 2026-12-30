@@ -758,7 +758,7 @@
       var state = {
         idx: 0, mode: "stop", /* stop | loading | playing | paused */
         favorites: [], chip: "all", query: "",
-        errorStreak: 0, loadToken: 0, loadTimer: null, elapsed: 0, tickTimer: null,
+        errorStreak: 0, loadToken: 0, loadTimer: null, elapsed: 0, tickTimer: null, elapsedAnchor: 0,
         wantPlaying: false, /* true tylko, gdy użytkownik chce słuchać */
         externalPauses: 0, playingSince: 0, resumeTimer: null, triedAlt: false
       };
@@ -944,13 +944,50 @@
       function setMode(mode){
         state.mode = mode;
         if (mode === "playing"){
+          /* Licznik z zegara, nie z ticków: interwał jest wstrzymywany
+             w tle, więc po powrocie czas ma pokazywać prawdziwy czas
+             słuchania, a nie liczbę wykonanych ticków. */
+          if (!state.elapsedAnchor)
+            state.elapsedAnchor = Date.now() - state.elapsed * 1000;
           if (!state.tickTimer) state.tickTimer = setInterval(function(){
-            state.elapsed++; $("lcdTimer").textContent = fmtTime(state.elapsed);
+            state.elapsed = Math.max(0,
+              Math.floor((Date.now() - state.elapsedAnchor) / 1000));
+            $("lcdTimer").textContent = fmtTime(state.elapsed);
           }, 1000);
+          state.elapsed = Math.max(0,
+            Math.floor((Date.now() - state.elapsedAnchor) / 1000));
+        } else if (mode === "loading" && state.wantPlaying && state.elapsedAnchor){
+          /* Krótkie buforowanie w trakcie słuchania: kotwica zostaje,
+             licznik dogoni czas po powrocie do grania. */
+          clearInterval(state.tickTimer); state.tickTimer = null;
         } else {
+          if (state.elapsedAnchor){
+            state.elapsed = Math.max(0,
+              Math.floor((Date.now() - state.elapsedAnchor) / 1000));
+            state.elapsedAnchor = 0;
+          }
           clearInterval(state.tickTimer); state.tickTimer = null;
         }
         renderStatus(); renderGridPlaying(); renderShelfPlaying(); updateMediaSession();
+      }
+      /* Synchronizacja UI ze stanem audio po powrocie z tła.
+         W tle zdarzenie "waiting" potrafi ustawić tryb "loading",
+         a zdarzenie "playing" po wznowieniu strumienia nie zawsze
+         przychodzi ponownie (audio gra dalej bez przerwy) — tryb
+         zostawał wtedy na "ŁADOWANIE…", szpulki stały, a licznik
+         był zamrożony mimo grającego radia. Po powrocie do aplikacji
+         pytamy więc samo audio, czy gra, i ustawiamy tryb na tej
+         podstawie zamiast czekać na zdarzenie, które już było. */
+      function syncPlaybackUI(){
+        if (!state.wantPlaying) return;
+        if (state.mode !== "playing" && state.mode !== "loading") return;
+        if (!audio.paused && !audio.ended && audio.readyState >= 2){
+          clearLoadTimer(); state.errorStreak = 0;
+          if (state.mode !== "playing") setMode("playing");
+          else renderStatus();
+        } else if (audio.paused){
+          resumeStream();
+        }
       }
 
       /* ---------- odtwarzanie ---------- */
@@ -1107,7 +1144,7 @@
         audio.pause();
         audio.removeAttribute("src");
         audio.load();
-        if (resetElapsed) state.elapsed = 0;
+        if (resetElapsed){ state.elapsed = 0; state.elapsedAnchor = 0; }
         setMode("stop");
       }
       function onStreamError(){
@@ -1142,6 +1179,12 @@
       });
       audio.addEventListener("waiting", function(){
         if (state.wantPlaying && state.mode === "playing") setMode("loading");
+      });
+      /* Po "waiting" nie zawsze wraca "playing" (zwłaszcza po grze
+         w tle) — canplay i timeupdate też świadczą o graniu. */
+      audio.addEventListener("canplay", syncPlaybackUI);
+      audio.addEventListener("timeupdate", function(){
+        if (state.mode === "loading") syncPlaybackUI();
       });
       audio.addEventListener("error", function(){
         if (hlsInstance) return;
@@ -1183,7 +1226,7 @@
       }
       function selectStation(i, autoplay, dir){
         state.idx = ((i % STATIONS.length) + STATIONS.length) % STATIONS.length;
-        state.elapsed = 0;
+        state.elapsed = 0; state.elapsedAnchor = 0;
         renderDeck(); saveLocal();
         if (dir) seekFx(dir);
         if (autoplay) startStream();
@@ -2004,11 +2047,10 @@
          sami, bez stukania PLAY. To samo po odzyskaniu sieci. */
       document.addEventListener("visibilitychange", function(){
         if (document.hidden){ updateMediaSession(); return; }
-        if (state.wantPlaying && audio.paused &&
-            (state.mode === "playing" || state.mode === "loading")){
-          resumeStream();
-        }
+        syncPlaybackUI();
       });
+      window.addEventListener("focus", syncPlaybackUI);
+      window.addEventListener("pageshow", syncPlaybackUI);
       window.addEventListener("online", function(){
         if (state.wantPlaying &&
             (state.mode === "playing" || state.mode === "loading") &&
